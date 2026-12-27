@@ -29,3 +29,20 @@ test('Stremio signals', () => {
   const now = Date.parse('2026-12-27'), s = (o, d) => ({ state: { duration: 100, lastWatched: d, ...o } })
   assert.equal(classify(s({ timeOffset: 80 }, '2026-12-26'), now), 'watched'); assert.equal(classify(s({ timeOffset: 20 }, '2026-12-26'), now), 'in progress'); assert.equal(classify(s({ timeOffset: 20 }, '2026-11-01'), now), 'dropped')
 })
+
+import hn from './feeds/hackernews.mjs'
+import { seconds, length } from './youtube.mjs'
+test('video lengths read naturally', () => { assert.equal(seconds('PT1H2M3S'), 3723); assert.equal(length(3723), '1 h 2 min'); assert.equal(length(754), '12 min'); assert.equal(length(45), '45 sec') })
+test('Hacker News rows show length and points, and longs are over an hour', async t => {
+  const hit = (id, points) => ({ url: `https://www.youtube.com/watch?v=${id}`, title: id + ' [video]', points, created_at_i: 1766000000 })
+  const long = 'L'.repeat(11), short = 'S'.repeat(11), gone = 'G'.repeat(11)
+  const video = (id, duration, embeddable = true) => ({ id, contentDetails: { duration }, status: { embeddable } })
+  t.mock.method(globalThis, 'fetch', async u => ({ ok: true, json: async () => String(u).includes('algolia') ? { hits: [hit(long, 90), hit(long, 200), hit(short, 80), hit(gone, 70)] } : { items: [video(long, 'PT1H5M'), video(short, 'PT9M')] } }))
+  process.env.YOUTUBE_API_KEY = 'test'
+  try {
+    assert.deepEqual((await hn({ minPoints: 50 })).map(v => v.yt).sort(), [long, short])
+    const [v, ...rest] = await hn({ minPoints: 50, minSeconds: 3600 })
+    assert.equal(rest.length, 0); assert.match(v.reason, /^1 h 5 min · 200 points on Hacker News · Dec 2025$/)
+  } finally { delete process.env.YOUTUBE_API_KEY }
+  await assert.rejects(hn({ minPoints: 50, minSeconds: 3600 }), /YOUTUBE_API_KEY/)
+})

@@ -17,7 +17,7 @@ A Stremio add-on made of plain files. `npm run build` reads the feeds, matches f
 ## TV test sheet
 | Check | Result |
 |---|---|
-| The six rows appear on the home screen, in order | |
+| The rows appear on the home screen, in order | |
 | A film tile opens the normal Stremio page with your sources | |
 | A video plays with "YouTube" | |
 | "Open in YouTube" works as a fallback | |
@@ -29,6 +29,9 @@ A Stremio add-on made of plain files. `npm run build` reads the feeds, matches f
 2. For Longs (over 1 hour), set `YOUTUBE_API_KEY` when building. The export has no video lengths.
 
 HackerTube data is ODC-By 1.0: credit hackertube.org. IMDb data is for personal, non-commercial use.
+
+## Video lengths
+Add a free YouTube Data API key as the repository secret `YOUTUBE_API_KEY`. It switches on lengths and the longs rows.
 
 ## Stremio signals (read-only)
 Set `STREMIO_AUTH_KEY` in the environment and run `npm run signals`. That key opens the whole account: never commit or paste it.

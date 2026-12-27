@@ -7,7 +7,8 @@
     "filter": { "types": ["short", "tvShort"], "genre": "Documentary", "minRating": 7.3, "minVotes": 300, "maxVotes": 8000, "maxRuntime": 40 } },
   "quiet-features": { "plugin": "imdb", "trust": 0.4, "label": "Highly rated, little seen",
     "filter": { "types": ["movie"], "minRating": 7.6, "minVotes": 1500, "maxVotes": 12000, "minRuntime": 60, "maxYear": 2015, "perDecade": 25 } },
-  "hackertube-home": { "plugin": "hackertube", "trust": 0.8, "label": "HackerTube", "mode": "home" },
-  "hackertube-longs": { "plugin": "hackertube", "trust": 0.8, "label": "HackerTube", "mode": "longs" },
-  "hn-stand-in": { "plugin": "hackernews", "trust": 0.5, "label": "Popular on Hacker News" }
+  "hackertube-home": { "plugin": "hackertube", "optional": true, "trust": 0.8, "label": "HackerTube", "mode": "home" },
+  "hackertube-longs": { "plugin": "hackertube", "optional": true, "trust": 0.8, "label": "HackerTube", "mode": "longs" },
+  "hn-home": { "plugin": "hackernews", "trust": 0.5, "label": "Hacker News", "minPoints": 50, "days": 365 },
+  "hn-longs": { "plugin": "hackernews", "optional": true, "trust": 0.5, "label": "Hacker News", "minPoints": 40, "minSeconds": 3600 }
 }

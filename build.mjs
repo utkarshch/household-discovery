@@ -3,6 +3,7 @@ import { variants } from './lib.mjs'
 import { lookup, choose } from './imdb.mjs'
 import { rank } from './rank.mjs'
 import { check } from './stremio.mjs'
+import { length } from './youtube.mjs'
 const json = async p => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'))
 const [feeds, rows, hidden] = await Promise.all(['config/feeds.json', 'config/rows.json', 'config/hidden.json'].map(json))
 const day = process.env.DAY || new Date().toISOString().slice(0, 10)
@@ -61,10 +62,10 @@ for (const [id, i] of pool) if (i.kind === 'film' && seen[id]) {
 const out = new URL('./dist/', import.meta.url)
 await rm(out, { recursive: true, force: true })
 const put = async (path, data) => { const f = new URL(path, out); await mkdir(new URL('.', f), { recursive: true }); await writeFile(f, typeof data === 'string' ? data : JSON.stringify(data)) }
-const why = i => i.sources.map(s => s.reason ? `${s.label}. ${s.reason}` : s.label).join(' · ')
+const why = i => i.kind === 'video' ? i.sources[0].reason || i.sources[0].label : i.sources.map(s => s.reason ? `${s.label}. ${s.reason}` : s.label).join(' · ')
 const preview = i => i.kind === 'film'
   ? { id: i.id, type: 'movie', name: i.title, releaseInfo: String(i.year || ''), genres: i.genres, poster: `https://images.metahub.space/poster/small/${i.id}/img`, posterShape: 'poster', description: why(i) }
-  : { id: i.id, type: 'channel', name: i.title, poster: `https://i.ytimg.com/vi/${i.yt}/hqdefault.jpg`, posterShape: 'landscape', description: [i.description, why(i)].filter(Boolean).join('\n\n') }
+  : { id: i.id, type: 'channel', name: i.title, poster: `https://i.ytimg.com/vi/${i.yt}/hqdefault.jpg`, posterShape: 'landscape', ...(i.seconds && { runtime: length(i.seconds) }), description: [why(i), i.description].filter(Boolean).join('\n\n') }
 const catalogs = [], videos = new Map()
 for (const row of rows) {
   const collect = fs => [...new Set(fs.flatMap(f => [...(byFeed[f] || [])]))].map(id => pool.get(id))
@@ -72,14 +73,14 @@ for (const row of rows) {
   if (!items.length && row.fallback) { name = row.fallback.name; items = collect(row.fallback.feeds) }
   report.rows[row.id] = { name, items: items.length }
   if (!items.length) continue
-  const top = rank(items, day, row)
+  const top = row.order === 'newest' ? items.slice(0, row.limit) : rank(items, day, row)
   top.filter(i => i.kind === 'video').forEach(i => videos.set(i.id, i))
   catalogs.push({ type: row.type, id: row.id, name })
   await put(`catalog/${row.type}/${row.id}.json`, { metas: top.map(preview) })
 }
 for (const v of videos.values()) {
   const meta = { meta: { ...preview(v), background: `https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg`, behaviorHints: { defaultVideoId: v.id }, videos: [{ id: v.id, title: v.title, thumbnail: `https://i.ytimg.com/vi/${v.yt}/mqdefault.jpg` }] } }
-  const stream = { streams: [{ ytId: v.yt, name: 'YouTube', description: v.title }, { externalUrl: `https://www.youtube.com/watch?v=${v.yt}`, name: 'Open in YouTube', description: 'Use this if the built-in player fails' }] }
+  const stream = { streams: [{ ytId: v.yt, name: 'YouTube', description: [v.title, why(v)].join('\n') }, { externalUrl: `https://www.youtube.com/watch?v=${v.yt}`, name: 'Open in YouTube', description: 'Use this if the built-in player fails' }] }
   await put(`meta/channel/${v.id}.json`, meta); await put(`stream/channel/${v.id}.json`, stream)
 }
 await put('manifest.json', { id: 'community.household.discovery', version: `0.1.${day.replaceAll('-', '')}`, name: 'Household Discovery', description: 'Our own rows of opinionated films, shorts and videos. HackerTube data, when shown, is from hackertube.org (ODC-By 1.0).', resources: ['catalog', { name: 'meta', types: ['channel'], idPrefixes: ['ytv-'] }, { name: 'stream', types: ['channel'], idPrefixes: ['ytv-'] }], types: ['movie', 'channel'], catalogs })
@@ -90,5 +91,5 @@ await writeFile(new URL('./cache/report.json', import.meta.url), JSON.stringify(
 for (const [k, v] of Object.entries(report.feeds)) console.log(`feed ${k}: ${v.usable}/${v.found} usable${v.error ? ' ERROR ' + v.error : ''}`)
 for (const [k, v] of Object.entries(report.rows)) console.log(`row  ${k}: ${v.items} available as "${v.name}"`)
 console.log(`${report.noStremioPage.length} films left out: no Stremio page. Details in cache/report.json`)
-const broken = Object.entries(report.feeds).filter(([k, v]) => feeds[k].plugin !== 'hackertube' && !v.usable).map(([k]) => k)
+const broken = Object.entries(report.feeds).filter(([k, v]) => !feeds[k].optional && !v.usable).map(([k]) => k)
 if (process.env.STRICT && broken.length) { console.error(`Not publishing, these feeds are empty: ${broken.join(', ')}`); process.exitCode = 1 }
