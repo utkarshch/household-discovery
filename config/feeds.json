@@ -1,14 +1,73 @@
 {
-  "experimenta-2026": { "plugin": "experimenta", "trust": 1.0, "url": "https://experimenta.in/experimenta-2026/", "label": "Experimenta 2026" },
-  "experimenta-2024": { "plugin": "experimenta", "trust": 1.0, "url": "https://experimenta.in/experimenta-2024/", "label": "Experimenta 2024" },
-  "bfi-hidden-gems": { "plugin": "bfi", "trust": 0.9, "url": "https://www.bfi.org.uk/sight-and-sound/lists/101-hidden-gems-greatest-films-youve-never-seen", "label": "Sight and Sound: one critic's vote" },
-  "experimental-gems": { "plugin": "icheckmovies", "savedOnly": true, "trust": 0.7, "url": "https://www.icheckmovies.com/lists/hidden+experimental+gems/qwijybo/", "label": "Hidden Experimental Gems" },
-  "short-docs": { "plugin": "imdb", "trust": 0.5, "label": "Short documentary, loved by few",
-    "filter": { "types": ["short", "tvShort"], "genre": "Documentary", "minRating": 7.3, "minVotes": 300, "maxVotes": 8000, "maxRuntime": 40 } },
-  "quiet-features": { "plugin": "imdb", "trust": 0.4, "label": "Highly rated, little seen",
-    "filter": { "types": ["movie"], "minRating": 7.6, "minVotes": 1500, "maxVotes": 12000, "minRuntime": 60, "maxYear": 2015, "perDecade": 25 } },
-  "hackertube-home": { "plugin": "hackertube", "optional": true, "trust": 0.8, "label": "HackerTube", "mode": "home" },
-  "hackertube-longs": { "plugin": "hackertube", "optional": true, "trust": 0.8, "label": "HackerTube", "mode": "longs" },
-  "hn-home": { "plugin": "hackernews", "trust": 0.5, "label": "Hacker News", "minPoints": 50, "days": 365 },
-  "hn-longs": { "plugin": "hackernews", "optional": true, "trust": 0.5, "label": "Hacker News", "minPoints": 40, "minSeconds": 3600 }
+  "cult-500": {
+    "plugin": "saved",
+    "label": "500 Essential Cult Movies",
+    "source": "https://www.icheckmovies.com/lists/500+essential+cult+movies/",
+    "filter": {
+      "types": [
+        "movie"
+      ],
+      "minRuntime": 60,
+      "minRating": 6.8,
+      "minVotes": 4000,
+      "maxVotes": 1000000
+    }
+  },
+  "weird-366": {
+    "plugin": "saved",
+    "label": "366 Weird Movies",
+    "source": "https://366weirdmovies.com/the-weird-movie-list/",
+    "filter": {
+      "types": [
+        "movie"
+      ],
+      "minRuntime": 60,
+      "minRating": 6.9,
+      "minVotes": 5000,
+      "maxVotes": 1000000
+    }
+  },
+  "critics-21c": {
+    "plugin": "saved",
+    "label": "Critics' poll of 21st-century films",
+    "source": "https://www.theyshootpictures.com/21stcentury.htm",
+    "filter": {
+      "types": [
+        "movie"
+      ],
+      "minRuntime": 60,
+      "minRating": 7.0,
+      "minVotes": 4000,
+      "maxVotes": 50000
+    }
+  },
+  "indian-offbeat": {
+    "plugin": "saved",
+    "label": "Indian cult and offbeat",
+    "source": "Eleven Indian film articles, named on each pick",
+    "filter": {
+      "types": [
+        "movie"
+      ],
+      "minRuntime": 60,
+      "minRating": 6.5,
+      "minVotes": 200
+    }
+  },
+  "hackertube-home": {
+    "plugin": "hackertube",
+    "label": "HackerTube",
+    "mode": "home"
+  },
+  "hackertube-longs": {
+    "plugin": "hackertube",
+    "optional": true,
+    "label": "HackerTube",
+    "mode": "longs"
+  },
+  "hackertube-lectures": {
+    "plugin": "hackertube",
+    "label": "HackerTube",
+    "mode": "lectures"
+  }
 }

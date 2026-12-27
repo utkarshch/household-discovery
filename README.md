@@ -2,10 +2,10 @@
 
 A Stremio add-on made of plain files. `npm run build` reads the feeds, matches films to IMDb, ranks them and writes `dist/`.
 
-- Add, remove or tune a source: `config/feeds.json` (`trust` runs from 0 to 1)
+- Add, remove or tune a source: `config/feeds.json` (`filter` sets rating, votes and length limits)
 - Add, remove, rename or reorder a row: `config/rows.json`
 - Never show something: `config/hidden.json`
-- Saved copies used when a source is unreachable: `data/snapshots/` (refresh with `SAVE_SNAPSHOTS=1 npm run build`)
+- Saved source lists: `data/snapshots/`
 - What matched and what did not: `cache/report.json`
 
 ## Put it on the TV
@@ -25,10 +25,8 @@ A Stremio add-on made of plain files. `npm run build` reads the feeds, matches f
 | The reason for each pick is visible somewhere | |
 
 ## HackerTube
-1. Download the zip from https://hackertube.org/data and put `videos.jsonl` in `data/hackertube/`.
-2. For Longs (over 1 hour), set `YOUTUBE_API_KEY` when building. The export has no video lengths.
-
-HackerTube data is ODC-By 1.0: credit hackertube.org. IMDb data is for personal, non-commercial use.
+Video picks come from `data/hackertube/videos.jsonl`. See `data/hackertube/ATTRIBUTION.md` for credit and how to update it.
+Without a YouTube key, the longs row shows lectures, courses, documentaries and podcasts instead.
 
 ## Video lengths
 Add a free YouTube Data API key as the repository secret `YOUTUBE_API_KEY`. It switches on lengths and the longs rows.

@@ -1,7 +1,5 @@
 node_modules/
 cache/
-data/hackertube/*
-!data/hackertube/.gitkeep
 .env
 *.zip
 stremio-web-test.png
