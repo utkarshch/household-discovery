@@ -2,7 +2,7 @@
   "experimenta-2026": { "plugin": "experimenta", "trust": 1.0, "url": "https://experimenta.in/experimenta-2026/", "label": "Experimenta 2026" },
   "experimenta-2024": { "plugin": "experimenta", "trust": 1.0, "url": "https://experimenta.in/experimenta-2024/", "label": "Experimenta 2024" },
   "bfi-hidden-gems": { "plugin": "bfi", "trust": 0.9, "url": "https://www.bfi.org.uk/sight-and-sound/lists/101-hidden-gems-greatest-films-youve-never-seen", "label": "Sight and Sound: one critic's vote" },
-  "experimental-gems": { "plugin": "icheckmovies", "trust": 0.7, "url": "https://www.icheckmovies.com/lists/hidden+experimental+gems/qwijybo/", "label": "Hidden Experimental Gems" },
+  "experimental-gems": { "plugin": "icheckmovies", "savedOnly": true, "trust": 0.7, "url": "https://www.icheckmovies.com/lists/hidden+experimental+gems/qwijybo/", "label": "Hidden Experimental Gems" },
   "short-docs": { "plugin": "imdb", "trust": 0.5, "label": "Short documentary, loved by few",
     "filter": { "types": ["short", "tvShort"], "genre": "Documentary", "minRating": 7.3, "minVotes": 300, "maxVotes": 8000, "maxRuntime": 40 } },
   "quiet-features": { "plugin": "imdb", "trust": 0.4, "label": "Highly rated, little seen",

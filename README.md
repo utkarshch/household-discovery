@@ -5,6 +5,7 @@ A Stremio add-on made of plain files. `npm run build` reads the feeds, matches f
 - Add, remove or tune a source: `config/feeds.json` (`trust` runs from 0 to 1)
 - Add, remove, rename or reorder a row: `config/rows.json`
 - Never show something: `config/hidden.json`
+- Saved copies used when a source is unreachable: `data/snapshots/` (refresh with `SAVE_SNAPSHOTS=1 npm run build`)
 - What matched and what did not: `cache/report.json`
 
 ## Put it on the TV

@@ -12,8 +12,17 @@ const report = { day, feeds: {}, rows: {} }
 const raw = {}
 await Promise.all(Object.entries(feeds).map(async ([id, f]) => {
   if (f.plugin === 'imdb') { raw[id] = []; return }
-  try { raw[id] = await (await import(`./feeds/${f.plugin}.mjs`)).default(f) }
-  catch (e) { raw[id] = []; report.feeds[id] = { error: e.message } }
+  const saved = `data/snapshots/${id}.json`
+  if (f.savedOnly && !process.env.SAVE_SNAPSHOTS) { raw[id] = await json(saved).catch(() => []); return }
+  try {
+    raw[id] = await (await import(`./feeds/${f.plugin}.mjs`)).default(f)
+    if (!raw[id].length) throw new Error('the page had no recognisable titles')
+    if (process.env.SAVE_SNAPSHOTS && f.url) { await mkdir(new URL('data/snapshots/', import.meta.url), { recursive: true }); await writeFile(new URL(saved, import.meta.url), JSON.stringify(raw[id], null, 1)) }
+  } catch (e) {
+    // Curated lists rarely change, so a saved copy is better than an empty row
+    raw[id] = await json(saved).catch(() => [])
+    report.feeds[id] = { error: e.message + (raw[id].length ? ' (used the saved copy)' : '') }
+  }
 }))
 // 2. Match: names become IMDb ids
 const all = Object.values(raw).flat(), dbFeeds = Object.entries(feeds).filter(([, f]) => f.plugin === 'imdb')
