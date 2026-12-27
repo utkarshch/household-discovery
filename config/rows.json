@@ -1,0 +1,9 @@
+[
+  { "id": "surprise", "type": "movie", "name": "Surprise us", "feeds": ["experimenta-2026", "experimenta-2024", "bfi-hidden-gems", "experimental-gems", "quiet-features"], "limit": 40, "maxPerFeed": 14 },
+  { "id": "festival", "type": "movie", "name": "From Experimenta, Bangalore", "feeds": ["experimenta-2026", "experimenta-2024"], "limit": 60 },
+  { "id": "one-critic", "type": "movie", "name": "One critic's secret favourite", "feeds": ["bfi-hidden-gems"], "limit": 100 },
+  { "id": "experimental", "type": "movie", "name": "Experimental gems", "feeds": ["experimental-gems"], "limit": 100 },
+  { "id": "short-docs", "type": "movie", "name": "Short documentaries", "feeds": ["short-docs"], "limit": 60 },
+  { "id": "ht-home", "type": "channel", "name": "HackerTube", "feeds": ["hackertube-home"], "fallback": { "name": "Hacker News videos (stand-in)", "feeds": ["hn-stand-in"] }, "limit": 60 },
+  { "id": "ht-longs", "type": "channel", "name": "HackerTube Longs", "feeds": ["hackertube-longs"], "limit": 60 }
+]

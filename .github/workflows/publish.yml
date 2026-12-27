@@ -1,0 +1,29 @@
+name: Build and publish the add-on
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+  schedule:
+    - cron: '17 20 * * *' # 01:47 in Bangalore
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+        id: date
+      - uses: actions/cache@v4
+        with: { path: cache, key: 'imdb-${{ steps.date.outputs.week }}' }
+      - run: node --test
+      # Fails if a feed breaks, so the last good version stays online
+      - run: node build.mjs
+        env: { STRICT: '1', YOUTUBE_API_KEY: '${{ secrets.YOUTUBE_API_KEY }}' }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - uses: actions/deploy-pages@v4
+        id: deploy
