@@ -86,7 +86,6 @@
     "weird-366": {
       "plugin": "saved",
       "label": "366 Weird Movies",
-      "source": "https://366weirdmovies.com/the-weird-movie-list/",
       "filter": {
         "types": [
           "movie"
@@ -95,10 +94,11 @@
         "minRating": 6.9,
         "minVotes": 5000,
         "maxVotes": 1000000
-      }
+      },
+      "source": "https://366weirdmovies.com/the-weird-movie-list/"
     },
     "critics-21c": {
-      "plugin": "page",
+      "plugin": "saved",
       "label": "Critics' poll of 21st-century films",
       "filter": {
         "types": [
@@ -109,7 +109,7 @@
         "minVotes": 4000,
         "maxVotes": 50000
       },
-      "url": "https://www.theyshootpictures.com/21stcentury_films1000-251.htm"
+      "source": "https://www.theyshootpictures.com/21stcentury_films1000-251.htm"
     },
     "indian-offbeat": {
       "plugin": "saved",
