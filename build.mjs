@@ -76,7 +76,8 @@ for (const [feed, items] of Object.entries(raw)) {
 const seen = await check([...pool.values()].filter(i => i.kind === 'film').map(i => i.id))
 report.noStremioPage = []
 for (const [id, i] of pool) if (i.kind === 'film' && seen[id]) {
-  i.poster = seen[id].poster
+  const { plot, director, cast, country, background, logo } = seen[id]
+  Object.assign(i, { poster: seen[id].poster, plot, director, cast, country, background, logo, runtime: i.runtime || seen[id].runtime })
   if (!seen[id].page) { report.noStremioPage.push(`${i.title} (${i.year})`); pool.delete(id); for (const s of Object.values(byFeed)) s.delete(id) }
 }
 for (const [feed, ids] of Object.entries(byFeed)) report.feeds[feed].fresh = [...ids].filter(id => { const d = past[feed]?.first?.[id]; return d && d !== 'start' && Date.parse(day) - Date.parse(d) < 21 * 864e5 }).length
@@ -89,10 +90,21 @@ const put = async (path, data) => { const f = new URL(path, out); await mkdir(ne
 const why = i => i.kind === 'video' ? i.sources[0].reason || i.sources[0].label : i.sources.slice(0, 3).map(s => !s.reason ? s.label : /^\d{4}$/.test(s.reason) ? `${s.label}, ${s.reason}` : `${s.label}. ${s.reason}`).join(' · ')
 // A row's view of a title: its own sources first, then others in use
 const view = (id, own) => { const i = pool.get(id), s = i.sources, mine = s.filter(x => own.includes(x.feed)); return { ...i, sources: [...mine, ...s.filter(x => !mine.includes(x) && inUse.has(x.feed))] } }
-const tile = i => ({ title: i.title, year: i.year, img: i.kind === 'film' ? `https://images.metahub.space/poster/small/${i.id}/img` : `https://i.ytimg.com/vi/${i.yt}/mqdefault.jpg`, why: why(i), ...(i.poster === false && { noPoster: true }), ...(i.added && { added: i.added }) })
+const score = i => i.votes ? i.rating.toFixed(1) : undefined
+const tile = i => ({ title: i.title, year: i.year, img: i.kind === 'film' ? `https://images.metahub.space/poster/small/${i.id}/img` : `https://i.ytimg.com/vi/${i.yt}/mqdefault.jpg`, ...(i.kind === 'film' ? { id: i.id, imdb: score(i), length: i.runtime ? `${i.runtime} min` : '', by: i.director?.[0], plot: i.plot } : { yt: i.yt, length: i.seconds ? length(i.seconds) : '', plot: [why(i), i.description].filter(Boolean).join('. ') }), ...(i.poster === false && { noPoster: true }), ...(i.added && { added: i.added }) })
+// Stremio shows these while you browse a row, before a title is opened. Fields it cannot fill are left out.
 const preview = i => i.kind === 'film'
-  ? { id: i.id, type: 'movie', name: i.title, releaseInfo: String(i.year || ''), genres: i.genres, poster: `https://images.metahub.space/poster/small/${i.id}/img`, posterShape: 'poster', description: why(i) }
+  ? { id: i.id, type: 'movie', name: i.title, releaseInfo: String(i.year || ''), genres: i.genres, poster: `https://images.metahub.space/poster/small/${i.id}/img`, posterShape: 'poster', imdbRating: score(i), runtime: i.runtime ? `${i.runtime} min` : undefined, description: i.plot || undefined, director: i.director, cast: i.cast, background: i.background, logo: i.logo }
   : { id: i.id, type: 'channel', name: i.title, poster: `https://i.ytimg.com/vi/${i.yt}/hqdefault.jpg`, posterShape: 'landscape', ...(i.seconds && { runtime: length(i.seconds) }), description: [why(i), i.description].filter(Boolean).join('\n\n') }
+// What a row or source holds, in a few figures for the portal
+const common = (l, n) => { const c = {}; for (const x of l) c[x] = (c[x] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]) }
+const middle = l => l.sort((a, b) => a - b)[l.length >> 1]
+const facts = (items, taken) => {
+  const rated = items.filter(i => i.kind === 'film' && i.votes), years = items.map(i => i.year).filter(Boolean), secs = items.map(i => i.seconds).filter(Boolean)
+  const cover = items.find(i => i.poster !== false && !taken.has(i.id)) || items[0]; if (cover) taken.add(cover.id)
+  return { ...(cover && { cover: tile(cover).img }), ...(rated.length && { imdb: (rated.reduce((a, i) => a + i.rating, 0) / rated.length).toFixed(1) }), ...(years.length && { years: [Math.min(...years), Math.max(...years)] }), ...(secs.length && { length: length(middle(secs)) }), genres: common(items.flatMap(i => i.genres || []), 3), countries: common(items.flatMap(i => i.country || []), 3) }
+}
+const rowCovers = new Set(), feedCovers = new Set()
 const catalogs = [], videos = new Map()
 for (const row of rows) {
   const collect = fs => [...new Set(fs.flatMap(f => [...(byFeed[f] || [])]))].map(id => view(id, fs))
@@ -103,6 +115,7 @@ for (const row of rows) {
   report.rows[row.id] = { name, items: items.length, standIn, ...(row.off && { off: true }) }
   if (!items.length) continue
   const top = rank(items, day, row).map(x => x.item)
+  Object.assign(report.rows[row.id], facts(top, rowCovers))
   // The portal gets every candidate with its raw scores, so its dials can preview a change before publishing
   const place = new Map(items.map((i, n) => [i.id, n]))
   await put(`portal/ranking/${row.id}.json`, rank(items, day, { ...row, limit: 400 }).map(({ item: i, raw }) => ({ ...tile(i), place: place.get(i.id), raw })))
@@ -125,7 +138,10 @@ await put('.nojekyll', '')
 await cp(new URL('./portal/', import.meta.url), new URL('portal/', out), { recursive: true })
 await cp(new URL('./rank.mjs', import.meta.url), new URL('portal/rank.mjs', out)); await cp(new URL('./lib.mjs', import.meta.url), new URL('portal/lib.mjs', out))
 for (const [id, m] of Object.entries(past)) if (m?.items?.length) await put(`portal/memory/${id}.json`, m)
-for (const [id, ids] of Object.entries(byFeed)) await put(`portal/source/${id}.json`, rank([...ids].map(x => view(x, [id])), day, { mix: { quality: 100, agreement: 0, fresh: 100, shuffle: 25 }, limit: 30 }).map(x => tile(x.item)))
+for (const [id, ids] of Object.entries(byFeed)) {
+  const best = rank([...ids].map(x => view(x, [id])), day, { mix: { quality: 100, agreement: 0, fresh: 100, shuffle: 25 } }).map(x => x.item)
+  Object.assign(report.feeds[id], facts(best, feedCovers)); await put(`portal/source/${id}.json`, best.slice(0, 30).map(tile))
+}
 await put('portal/status.json', { setup, builtAt: new Date().toISOString(), hasYouTubeKey: !!process.env.YOUTUBE_API_KEY, ...report })
 await mkdir(new URL('./cache/', import.meta.url), { recursive: true })
 await writeFile(new URL('./cache/report.json', import.meta.url), JSON.stringify(report, null, 1))

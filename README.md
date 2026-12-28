@@ -6,8 +6,9 @@ Rows, sources, limits and ranking all live in `config/setup.json`. Change them i
 **https://utkarshch.github.io/household-discovery/portal/**
 
 ## The portal
-- **Rows:** switch ready-made rows on or off, drag to reorder, rename, choose sources, pick an order. The poster strip previews the result.
+- **Rows:** what is in Stremio, and ready-made rows to add, as cards or a list. Open one for its figures, sources, order and titles with IMDb ratings. Drag to reorder.
 - **Sources:** everything in the library, grouped by kind, split into in use and available. Each page shows its titles and which rows use it.
+- **Watching happens in Stremio.** The add-on sends each film's synopsis, IMDb rating, length, director, logo and backdrop, so Stremio can show them while you browse.
 - **Key:** one GitHub fine-grained token for this repository only, with Contents set to "Read and write". It is stored in the browser that entered it. Never commit it.
 - **Publishing** saves `config/setup.json` to `main`, which rebuilds the add-on in about two minutes. Every change is a commit, so any of them can be reverted.
 
@@ -26,7 +27,7 @@ This repository is public, so row names, links and pasted lists are public too.
 
 `keep: true` holds on to earlier finds from pages that only show their latest. Sources no visible row uses have no effect on ranking.
 Readers follow robots.txt. Left out because they block or refuse automated readers: Letterboxd, Criterion's own site, Senses of Cinema, Screen Slate, BBC Culture, They Shoot Pictures. High on Films, The Film Stage and iCheckMovies ask AI crawlers to stay away, so nothing new is collected from them.
-Article links from Wikipedia are used under CC BY-SA 4.0; Wikidata is CC0. The portal typeface is Instrument Sans (OFL).
+Article links from Wikipedia are used under CC BY-SA 4.0; Wikidata is CC0. The portal typeface is Schibsted Grotesk (OFL).
 
 ## Ranking
 Each title gets points out of 100 from four dials: quality, agreement between sources, new finds and a nightly shuffle (`rank.mjs`). Nothing is learned from viewing yet.
