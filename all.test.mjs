@@ -6,7 +6,7 @@ import { rank } from './rank.mjs'
 import { classify } from './signals.mjs'
 import { parse as experimenta } from './feeds/experimenta.mjs'
 import { parse as bfi } from './feeds/bfi.mjs'
-import { parse as ht, detail } from './feeds/hackertube.mjs'
+import { parse as ht, detail, fits } from './feeds/hackertube.mjs'
 const T = (imdb, year, runtime, votes = 10) => ({ imdb, year, runtime, votes })
 test('matching refuses to guess', () => {
   assert.equal(choose({ year: 2000, runtime: 10 }, [T('a', 2000, 95)]), null)
@@ -83,3 +83,9 @@ test('Wikipedia tables give film articles with their award year', () => {
   assert.deepEqual([...links(html, { all: true }).keys()], ['In Prose', 'Stalker (1979 film)', 'Pāka: Two'])
 })
 test('dates are not films and review labels are dropped', () => assert.deepEqual(fromLines(['December 14, 2026', 'Updated: Dec 3, 2026', 'CAPSULE: GANDAHAR (1987)', '2001: A Space Odyssey (1968)']).map(f => f.title), ['GANDAHAR', '2001: A Space Odyssey']))
+
+test('videos are split by length with no overlap and no gap', () => {
+  const rows = [{ maxMinutes: 30 }, { minMinutes: 30, maxMinutes: 60 }, { minMinutes: 60 }]
+  for (const s of [40, 1799, 1800, 3599, 3600, 9000]) assert.equal(rows.filter(r => fits(s, r)).length, 1)
+  assert.ok(fits(5, {}))
+})

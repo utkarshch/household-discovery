@@ -8,6 +8,8 @@ export const parse = text => text.split('\n').filter(l => l.trim()).map(l => JSO
   yt: o.vid, title: o.title, channel: o.channel, description: o.why_hn || o.summary, form: o.content_type,
   people: o.hn?.recommenders || 0, score: o.score || 0, kind: 'video'
 })).filter(v => /^[\w-]{11}$/.test(v.yt || '') && v.title).sort((a, b) => b.score - a.score)
+// From minMinutes up to, but not including, maxMinutes
+export const fits = (seconds, { minMinutes = 0, maxMinutes = Infinity }) => seconds >= minMinutes * 60 && seconds < maxMinutes * 60
 export const detail = v => [v.seconds && length(v.seconds), v.people && people(v.people), v.channel].filter(Boolean).join(' · ')
 
 export default async feed => {
@@ -15,9 +17,9 @@ export default async feed => {
   const videos = parse(text)
   if (!videos.length) throw new Error('videos.jsonl has no recognisable videos: check its field names against DATA.md')
   const key = process.env.YOUTUBE_API_KEY
-  if (feed.mode === 'longs' && !key) throw new Error('Longs needs YOUTUBE_API_KEY: the export has no video lengths')
+  if (feed.minMinutes && !key) throw new Error('Needs YOUTUBE_API_KEY: the export has no video lengths')
   let v = key ? await withLengths(videos, key) : videos
-  if (feed.mode === 'longs') v = v.filter(x => x.seconds > 3600) // HackerTube calls over 1 hour "Longs"
+  if (key) v = v.filter(x => fits(x.seconds, feed))
   if (feed.mode === 'lectures') v = v.filter(x => ['lecture', 'course', 'documentary', 'podcast'].includes(x.form))
   return v.map(x => ({ ...x, reason: detail(x) }))
 }

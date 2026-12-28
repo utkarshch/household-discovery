@@ -61,7 +61,7 @@
         "hackertube-home"
       ],
       "pages": true,
-      "about": "Videos Hacker News readers recommend"
+      "about": "Hacker News favourites under 30 minutes"
     },
     {
       "id": "ht-longs",
@@ -338,6 +338,18 @@
       "off": true,
       "pages": true,
       "group": "True stories"
+    },
+    {
+      "id": "ht-mid",
+      "type": "channel",
+      "name": "HackerTube, half an hour or so",
+      "about": "Hacker News favourites, 30 to 60 minutes",
+      "feeds": [
+        "hackertube-mid"
+      ],
+      "off": true,
+      "pages": true,
+      "group": "True stories"
     }
   ],
   "sources": {
@@ -406,18 +418,28 @@
     },
     "hackertube-home": {
       "plugin": "hackertube",
-      "label": "HackerTube",
+      "label": "HackerTube, under 30 minutes",
       "mode": "home",
       "group": "Video",
-      "about": "Videos Hacker News recommends"
+      "about": "Short videos Hacker News recommends",
+      "maxMinutes": 30
+    },
+    "hackertube-mid": {
+      "plugin": "hackertube",
+      "optional": true,
+      "label": "HackerTube, 30 to 60 minutes",
+      "group": "Video",
+      "about": "One sitting",
+      "minMinutes": 30,
+      "maxMinutes": 60
     },
     "hackertube-longs": {
       "plugin": "hackertube",
       "optional": true,
       "label": "HackerTube Longs",
-      "mode": "longs",
       "group": "Video",
-      "about": "Over an hour long"
+      "about": "Over an hour long",
+      "minMinutes": 60
     },
     "hackertube-lectures": {
       "plugin": "hackertube",

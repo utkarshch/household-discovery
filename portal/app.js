@@ -2,8 +2,9 @@ import { weigh, DEFAULT_MIX } from './rank.mjs'
 const [owner, repo] = location.hostname.endsWith('.github.io') ? [location.hostname.split('.')[0], location.pathname.split('/')[1]] : ['utkarshch', 'household-discovery']
 const FILE = `https://api.github.com/repos/${owner}/${repo}/contents/config/setup.json`
 const ADDON = new URL('../manifest.json', location.href)
-const $ = s => document.querySelector(s), list = $('#list'), detail = $('#detail'), bar = $('#bar'), dialog = $('#dialog')
+const $ = s => document.querySelector(s), list = $('#list'), bar = $('#bar'), dialog = $('#dialog')
 // Every piece of text goes in as text, never as HTML: film titles come from other people's websites
+const detail = document.createElement('section'); detail.id = 'detail'; detail.tabIndex = -1; detail.setAttribute('aria-label', 'Open row or source')
 function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag)
   for (const [k, v] of Object.entries(props)) {
@@ -18,7 +19,7 @@ function h(tag, props = {}, ...kids) {
 const plural = (n, one, many = one + 's') => `${n.toLocaleString()} ${n === 1 ? one : many}`
 const DIALS = { quality: 'Quality', agreement: 'Agreement', fresh: 'New finds', shuffle: 'Shuffle' }
 const PRESETS = { Balanced: { ...DEFAULT_MIX }, 'Top rated': { quality: 100, agreement: 30, fresh: 0, shuffle: 0 }, 'New finds first': { quality: 30, agreement: 10, fresh: 100, shuffle: 40 }, 'Different every night': { quality: 10, agreement: 0, fresh: 10, shuffle: 100 } }
-const HELP = { Balanced: 'Good films first, reshuffled a little every night.', 'Top rated': 'Highest ratings first. The order rarely changes.', 'New finds first': 'Titles found in the last three weeks lead.', 'Different every night': 'A new mix each day, whatever the rating.', source: 'Exactly as the source lists them.', custom: 'Your own mix of the dials below.' }
+const HELP = { Balanced: 'Good ones first, reshuffled a little every night.', 'Top rated': 'Highest ratings first. The order rarely changes.', 'New finds first': 'Titles found in the last three weeks lead.', 'Different every night': 'A new mix each day, whatever the rating.', source: 'Exactly as the source lists them.', custom: 'Your own mix of the dials below.' }
 const GROUPS = ['Cult & strange', 'Critics', 'Festivals', 'India', 'Asia', 'Documentary', 'Animation', 'Video', 'Yours']
 const VIDEO = new Set(['hackertube', 'hackernews']), ALL = ['movie', 'tvMovie', 'short', 'tvShort', 'tvSpecial', 'video']
 const GENRES = ['', 'Action', 'Adventure', 'Animation', 'Biography', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Family', 'Fantasy', 'History', 'Horror', 'Music', 'Musical', 'Mystery', 'Romance', 'Sci-Fi', 'Sport', 'Thriller', 'War', 'Western']
@@ -83,7 +84,6 @@ function askKey(then) {
   dialog.showModal()
 }
 
-
 const filmsOr = type => type === 'channel' ? 'video' : 'film'
 const entries = () => Object.entries(setup.sources)
 const uses = id => setup.rows.filter(r => r.feeds.includes(id))
@@ -94,12 +94,18 @@ const ago = iso => { const m = Math.max(0, Math.round((Date.now() - Date.parse(i
 const pace = s => ({ page: 'nightly', site: 'nightly', experimenta: 'nightly', bfi: 'nightly', wikipedia: 'weekly', criterion: 'weekly', imdb: 'weekly' })[s.plugin] || 'saved list'
 const waiting = (s, st) => s.optional && st?.error && !status.hasYouTubeKey
 const num = (label, obj, k, ph) => h('label', {}, label, h('input', { type: 'number', step: 'any', min: 0, placeholder: ph, value: obj[k] ?? '', oninput: e => { if (e.target.value === '') delete obj[k]; else obj[k] = +e.target.value; bars() } }))
-function pick(id) { const from = sel[tab]; sel[tab] = id; draw(); if (narrow()) scrollTo(0, 0); else if (id) { detail.scrollTop = 0; list.querySelector('.item.on')?.scrollIntoView({ block: 'nearest' }) } else document.querySelector(`[data-k="${tab === 'rows' ? 'row' : 'src'}-${CSS.escape(from || '')}"]`)?.focus() }
+function pick(id) {
+  const from = sel[tab]; sel[tab] = id; draw()
+  if (!id) return document.querySelector(`[data-k="${tab === 'rows' ? 'row' : 'src'}-${CSS.escape(from || '')}"]`)?.focus({ preventScroll: true })
+  if (document.activeElement === document.body) detail.focus({ preventScroll: true }) // its card has become the band
+  const r = detail.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) scrollBy({ top: r.height > innerHeight - 80 || r.top < 60 ? r.top - 64 : r.bottom - innerHeight + 16, behavior: calm.matches ? 'instant' : 'smooth' })
+  if (!calm.matches) detail.animate([{ opacity: 0, translate: '0 -8px' }, { opacity: 1, translate: '0' }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' })
+}
 function addRow(row) { row = { id: newId(row.name, rowIds()), type: 'movie', limit: 100, ...row }; const at = setup.rows.findIndex(r => r.off); setup.rows.splice(at < 0 ? setup.rows.length : at, 0, row); return row }
 
-// Overview: small cards or a list, for both rows and sources
-let view = localStorage.getItem('kc-view') || 'cards', whole = false, openFilm = null
-const narrow = () => matchMedia('(max-width:860px)').matches
+// Overview: poster shelves or a list, for both rows and sources. The open one unfolds in place.
+let look = localStorage.getItem('kc-look') || 'posters', openFilm = null
+const calm = matchMedia('(prefers-reduced-motion:reduce)')
 const span = y => !y ? '' : y[0] === y[1] ? String(y[0]) : `${y[0]} to ${y[1]}`
 const shownCount = row => { const st = status.rows?.[row.id]; return st && Math.min(st.items, row.limit || Infinity) }
 function switchRow(row, on) {
@@ -124,113 +130,120 @@ function grip(row) {
       el.addEventListener('pointermove', go); el.addEventListener('pointerup', end, { once: true }); el.addEventListener('pointercancel', end, { once: true })
     } }, '⠿')
 }
-const thumb = src => h('span', { class: 'thumb' }, src && h('img', { src, alt: '', loading: 'lazy', draggable: 'false', onerror: e => e.target.remove() }))
+const img = src => h('img', { src, alt: '', loading: 'lazy', draggable: 'false', onerror: e => e.target.remove() })
+const thumb = src => h('span', { class: 'thumb' }, src && img(src))
+const shelf = (st, wide) => h('span', { class: `shelf${wide ? ' wide' : ''}` }, (st?.covers || []).map(img))
 const heading = (text, ...more) => h('div', { class: 'sec' }, h('h2', {}, text), more)
-const viewButtons = () => h('div', { class: 'views', role: 'group', 'aria-label': 'View' }, [['cards', 'Cards'], ['list', 'List']].map(([v, name]) => h('button', { 'data-k': 'view-' + v, 'aria-pressed': String(view === v), onclick: () => { view = v; localStorage.setItem('kc-view', v); draw() } }, name)))
+const viewButtons = () => h('div', { class: 'views', role: 'group', 'aria-label': 'View' }, [['posters', 'Posters'], ['list', 'List']].map(([v, name]) => h('button', { 'data-k': 'view-' + v, 'aria-pressed': String(look === v), onclick: () => { look = v; localStorage.setItem('kc-look', v); draw() } }, name)))
 const filters = (all, now, set, label) => h('div', { class: 'filters', role: 'group', 'aria-label': label }, ['All', ...all].map(x => h('button', { 'data-k': 'g-' + x, 'aria-pressed': String(now === x), onclick: () => { set(x); draw() } }, x)))
 // One line of figures: what is in a row or source
 const figures = (n, word, st) => !st ? 'New, publish to fill it' : [plural(n, word), st.imdb && `IMDb ${st.imdb}`, st.length && `about ${st.length}`].filter(Boolean).join(', ')
+const withBand = (items, id, inside) => items.flatMap(([key, el]) => key === id ? (inside ? [el, detail] : [detail]) : [el])
 
 function rowItem(row) {
   const st = status.rows?.[row.id], word = filmsOr(row.type), on = !row.off, sw = h('input', { type: 'checkbox', role: 'switch', class: 'sw', 'data-k': 'sw-' + row.id, checked: on, 'aria-label': `Show ${row.name} in Stremio`, onchange: e => switchRow(row, e.target.checked) })
-  const cls = `item${sel.rows === row.id ? ' on' : ''}`, open = { class: 'open', 'data-k': 'row-' + row.id, 'aria-current': sel.rows === row.id && 'true', onclick: () => pick(row.id) }, name = h('b', {}, row.name || 'Unnamed row'), src = row.feeds.map(f => setup.sources[f]?.label).filter(Boolean).join(', ')
-  if (view === 'list') return h('div', { class: cls + ' lined', 'data-id': row.id }, on ? grip(row) : h('span'), h('button', open, thumb(st?.cover), h('span', { class: 'c1' }, name, h('small', {}, row.about || src)), h('span', { class: 'c2' }, src), h('span', { class: 'n' }, st ? shownCount(row).toLocaleString() : 'new'), h('span', { class: 'n' }, st?.imdb || st?.length || ''), h('span', { class: 'n c3' }, span(st?.years))), sw)
-  return h('div', { class: cls + (on ? ' small' : ''), 'data-id': row.id }, h('button', open, thumb(st?.cover), h('span', { class: 'c1' }, name, !on && h('small', {}, row.about || src), h('small', { class: 'fig' }, on ? (st ? plural(shownCount(row), word) : 'new') : figures(shownCount(row), word, st)))), on ? h('span', { class: 'side' }, grip(row), sw) : h('button', { class: 'plus', 'data-k': 'sw-' + row.id, 'aria-label': `Add ${row.name} to Stremio`, onclick: () => switchRow(row, true) }, 'Add'))
+  const cls = `item${sel.rows === row.id ? ' on' : ''}`, open = { class: 'open', 'data-k': 'row-' + row.id, 'aria-expanded': String(sel.rows === row.id), onclick: () => pick(sel.rows === row.id ? null : row.id) }, name = h('b', {}, row.name || 'Unnamed row'), src = row.feeds.map(f => setup.sources[f]?.label).filter(Boolean).join(', ')
+  if (look === 'list') return h('div', { class: cls + ' lined', 'data-id': row.id }, on ? grip(row) : h('span'), h('button', open, thumb(st?.covers?.[0]), h('span', { class: 'c1' }, name, h('small', {}, row.about || src)), h('span', { class: 'c2' }, src), h('span', { class: 'n' }, st ? shownCount(row).toLocaleString() : 'new'), h('span', { class: 'n' }, st?.imdb || st?.length || ''), h('span', { class: 'n c3' }, span(st?.years))), sw)
+  if (on) return h('div', { class: cls + ' small', 'data-id': row.id }, h('button', open, thumb(st?.covers?.[0]), h('span', { class: 'c1' }, name, h('small', {}, st ? plural(shownCount(row), word) : 'new'))), h('span', { class: 'side' }, grip(row), sw))
+  return h('div', { class: cls + ' big', 'data-id': row.id }, h('button', open, shelf(st, row.type === 'channel'), h('span', { class: 'c1' }, name, h('small', {}, row.about || src), h('small', { class: 'fig' }, figures(shownCount(row), word, st)))), h('button', { class: 'plus', 'data-k': 'sw-' + row.id, 'aria-label': `Add ${row.name} to Stremio`, onclick: () => switchRow(row, true) }, 'Add'))
 }
-const listHead = (a, b) => view === 'list' && h('div', { class: 'lined head', 'aria-hidden': 'true' }, h('span'), h('span', { class: 'open' }, h('span', { class: 'thumb' }), h('span', { class: 'c1' }, 'Name'), h('span', { class: 'c2' }, a), h('span', { class: 'n' }, 'Titles'), h('span', { class: 'n' }, 'IMDb'), h('span', { class: 'n c3' }, 'Years')), h('span', { class: `end${b ? '' : ' short'}` }, b))
+const listHead = (a, b) => look === 'list' && h('div', { class: 'lined head', 'aria-hidden': 'true' }, h('span'), h('span', { class: 'open' }, h('span', { class: 'thumb' }), h('span', { class: 'c1' }, 'Name'), h('span', { class: 'c2' }, a), h('span', { class: 'n' }, 'Titles'), h('span', { class: 'n' }, 'IMDb'), h('span', { class: 'n c3' }, 'Years')), h('span', { class: `end${b ? '' : ' short'}` }, b))
 let mood = 'All'
 function rowsList() {
   const on = setup.rows.filter(r => !r.off), off = setup.rows.filter(r => r.off), g = r => r.group || 'Yours', moods = [...new Set(off.map(g))]; if (!moods.includes(mood)) mood = 'All'
-  const ready = off.filter(r => mood === 'All' || g(r) === mood)
-  return [heading(`In Stremio (${on.length})`, h('button', { class: 'link', onclick: () => { pick(addRow({ name: 'New row', feeds: [] }).id); detail.querySelector('.title input').select() } }, 'New row'), viewButtons()), listHead('Sources', ''), h('div', { id: 'live', class: view }, on.map(rowItem)),
-    off.length > 0 && heading(`Ready to add (${off.length})`, filters(moods, mood, x => { mood = x }, 'Filter by kind')), h('div', { id: 'ready', class: view }, ready.map(rowItem))]
+  const ready = off.filter(r => mood === 'All' || g(r) === mood), id = sel.rows, lines = look === 'list', pairs = l => l.map(r => [r.id, rowItem(r)])
+  return [heading(`In Stremio (${on.length})`, h('button', { class: 'link', onclick: () => { pick(addRow({ name: 'New row', feeds: [] }).id); detail.querySelector('.title input').select() } }, 'New row'), viewButtons()), listHead('Sources', ''), h('div', { id: 'live', class: look }, lines ? withBand(pairs(on), id, true) : on.map(rowItem)), !lines && on.some(r => r.id === id) && detail,
+    off.length > 0 && heading(`Ready to add (${off.length})`, filters(moods, mood, x => { mood = x; if (!setup.rows.some(r => r.id === sel.rows && !r.off)) sel.rows = null }, 'Filter by kind')), h('div', { id: 'ready', class: look }, withBand(pairs(ready), id, lines))]
 }
 function sourceItem([id, s]) {
   const st = status.feeds?.[id], u = uses(id).filter(r => !r.off), word = filmsOr(media(s)), wait = waiting(s, st), where = u.length ? `In ${u.map(r => r.name).join(', ')}` : ''
   const state = wait ? 'Needs the YouTube key' : st?.error ? (st.usedCopy ? 'Using an old copy' : 'Not working') : '', warn = state && !wait
-  const open = { class: 'open', 'data-k': 'src-' + id, 'aria-current': sel.sources === id && 'true', onclick: () => pick(id) }, cls = `item${sel.sources === id ? ' on' : ''}`, name = h('b', {}, s.label), about = s.about || s.url || ''
-  if (view === 'list') return h('div', { class: cls + ' lined' }, h('span'), h('button', open, thumb(st?.cover), h('span', { class: 'c1' }, name, h('small', {}, about)), h('span', { class: 'c2' }, where || 'Not used yet'), h('span', { class: 'n' }, st ? st.usable.toLocaleString() : 'new'), h('span', { class: 'n' }, st?.imdb || st?.length || ''), h('span', { class: 'n c3' }, span(st?.years))), h('span', { class: `end${warn ? ' err' : ''}` }, warn ? 'check' : pace(s)))
-  return h('div', { class: cls }, h('button', open, thumb(st?.cover), h('span', { class: 'c1' }, name, h('small', {}, where || about), h('small', { class: `fig${warn ? ' err' : ''}` }, state || `${figures(st?.usable, word, st)}${st ? `, ${pace(s)}` : ''}${st?.fresh ? `, ${st.fresh} new` : ''}`))))
+  const open = { class: 'open', 'data-k': 'src-' + id, 'aria-expanded': String(sel.sources === id), onclick: () => pick(sel.sources === id ? null : id) }, cls = `item${sel.sources === id ? ' on' : ''}`, name = h('b', {}, s.label), about = s.about || s.url || ''
+  if (look === 'list') return h('div', { class: cls + ' lined' }, h('span'), h('button', open, thumb(st?.covers?.[0]), h('span', { class: 'c1' }, name, h('small', {}, about)), h('span', { class: 'c2' }, where || 'Not used yet'), h('span', { class: 'n' }, st ? st.usable.toLocaleString() : 'new'), h('span', { class: 'n' }, st?.imdb || st?.length || ''), h('span', { class: 'n c3' }, span(st?.years))), h('span', { class: `end${warn ? ' err' : ''}` }, warn ? 'check' : pace(s)))
+  return h('div', { class: cls + ' big' }, h('button', open, shelf(st, word === 'video'), h('span', { class: 'c1' }, name, h('small', {}, where || about), h('small', { class: `fig${warn ? ' err' : ''}` }, state || `${figures(st?.usable, word, st)}${st ? `, ${pace(s)}` : ''}${st?.fresh ? `, ${st.fresh} new` : ''}`))))
 }
 function sourcesList() {
-  const g = s => GROUPS.includes(s.group) ? s.group : 'Yours', all = entries(), shown = all.filter(([, s]) => group === 'All' || g(s) === group), live = shown.filter(([id]) => uses(id).some(r => !r.off)), rest = shown.filter(x => !live.includes(x))
-  return [heading(`In use (${live.length})`, h('button', { class: 'link', onclick: addSource }, 'Add source'), viewButtons()), filters(GROUPS.filter(x => all.some(([, s]) => g(s) === x)), group, x => { group = x }, 'Filter by kind'), listHead('Used in', 'Read'), h('div', { class: view }, live.map(sourceItem)),
-    heading(`Available (${rest.length})`), h('div', { class: view }, rest.map(sourceItem))]
+  const g = s => GROUPS.includes(s.group) ? s.group : 'Yours', all = entries(), shown = all.filter(([, s]) => group === 'All' || g(s) === group), live = shown.filter(([id]) => uses(id).some(r => !r.off)), rest = shown.filter(x => !live.includes(x)), pairs = l => withBand(l.map(e => [e[0], sourceItem(e)]), sel.sources, look === 'list')
+  return [heading(`In use (${live.length})`, h('button', { class: 'link', onclick: addSource }, 'Add source'), viewButtons()), filters(GROUPS.filter(x => all.some(([, s]) => g(s) === x)), group, x => { group = x; sel.sources = null }, 'Filter by kind'), listHead('Used in', 'Read'), h('div', { class: look }, pairs(live)),
+    heading(`Available (${rest.length})`), h('div', { class: look }, pairs(rest))]
 }
 
-// Details: figures first, titles as a short list that moves when the order changes
-const calm = matchMedia('(prefers-reduced-motion:reduce)')
-const factList = pairs => h('dl', { class: 'facts' }, pairs.filter(x => x[1]).map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))))
-const mostly = st => { const and = new Intl.ListFormat('en-GB'), c = and.format(st?.countries || []), g = and.format(st?.genres || []); return c || g ? h('p', { class: 'soft' }, [g && `Mostly ${g.toLowerCase()}`, c && `${g ? 'from' : 'Mostly from'} ${c}`].filter(Boolean).join(', '), '.') : null }
+// The open band: posters lead, and travel to their new places when the order or sources change
+const about = (st, n, word) => { const and = new Intl.ListFormat('en-GB'), c = and.format(st?.countries || []), g = and.format(st?.genres || []).toLowerCase(); return !st ? '' : [[plural(n, word), n < st.items && `from ${st.items.toLocaleString()}`].filter(Boolean).join(' ') + [st.imdb && `, average IMDb ${st.imdb}`, st.length && `, typically ${st.length}`, st.years && `, ${span(st.years)}`].filter(Boolean).join(''), g && `mostly ${g}`, c && `mainly from ${c}`].filter(Boolean).join('. ').replace(/\. m/g, '. M') + '.' }
 const web = t => t.id ? `https://web.stremio.com/#/detail/movie/${t.id}/${t.id}` : `https://web.stremio.com/#/detail/channel/ytv-${t.yt}`
+const slide = (track, d) => track.scrollBy({ left: d * track.clientWidth * .8, behavior: calm.matches ? 'instant' : 'smooth' })
 function titles(box, tiles, wide, note) {
-  const key = t => t.id || t.yt, old = new Map([...box.querySelectorAll('.film')].map(e => [e.dataset.t, e.getBoundingClientRect().top])), some = tiles.slice(0, whole ? tiles.length : 8)
-  const item = t => { const k = key(t), up = openFilm === k; return h('div', { class: `film${wide ? ' wide' : ''}`, 'data-t': k },
-    h('button', { 'aria-expanded': String(up), 'data-k': 'film-' + k, onclick: () => { openFilm = up ? null : k; titles(box, tiles, wide, note); box.querySelector(`[data-k="film-${CSS.escape(k)}"]`)?.focus({ preventScroll: true }) } }, thumb(t.img), h('span', { class: 'c1' }, h('b', {}, t.title), h('small', {}, [t.year, t.length, t.by].filter(Boolean).join(', '), t.added && Date.now() - Date.parse(t.added) < 21 * 864e5 && h('i', {}, 'New'))), t.imdb && h('span', { class: 'n' }, h('small', {}, 'IMDb '), t.imdb)),
-    up && h('div', { class: 'plot' }, t.plot && h('p', {}, t.plot), h('p', {}, h('a', { href: web(t), target: '_blank', rel: 'noopener' }, 'Open in Stremio'), h('a', { href: t.id ? `https://www.imdb.com/title/${t.id}/` : `https://www.youtube.com/watch?v=${t.yt}`, target: '_blank', rel: 'noopener' }, t.id ? 'IMDb' : 'YouTube')))) }
-  box.replaceChildren(h('h3', {}, note[0], h('span', { class: 'soft' }, note[1])), ...some.map(item), ...(tiles.length > 8 ? [h('button', { class: 'link more', 'data-k': 'more', onclick: () => { whole = !whole; titles(box, tiles, wide, note); if (!whole) box.scrollIntoView({ block: 'nearest' }) } }, whole ? 'Show fewer' : `Show ${tiles.length} titles`)] : []))
-  if (!old.size || calm.matches) return
-  for (const e of box.querySelectorAll('.film')) { const from = old.get(e.dataset.t), d = from - e.getBoundingClientRect().top
-    if (from == null) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); else if (Math.abs(d) > 1 && Math.abs(d) < 700) e.animate([{ translate: `0 ${d}px` }, { translate: '0' }], { duration: 240, easing: 'cubic-bezier(.77,0,.175,1)' }) }
+  const key = t => t.id || t.yt, keys = tiles.map(key); let track = box.querySelector('.track'); const left = track?.scrollLeft || 0, was = new Map([...track?.children || []].map(e => [e.dataset.t, e.getBoundingClientRect().left])), before = track?.dataset.order, order = keys.join()
+  if (openFilm === null || (openFilm && !keys.includes(openFilm)) || (before && before !== order && openFilm)) openFilm = keys[0]
+  const film = t => { const k = key(t), up = openFilm === k, fresh = t.added && Date.now() - Date.parse(t.added) < 21 * 864e5
+    return h('div', { class: `film${up ? ' up' : ''}`, 'data-t': k }, h('button', { 'aria-expanded': String(up), 'aria-label': `${t.title}${t.year ? `, ${t.year}` : ''}`, 'data-k': 'film-' + k, onclick: () => { openFilm = up ? '' : k; titles(box, tiles, wide, note); const b = box.querySelector(`[data-k="film-${CSS.escape(k)}"]`), f = b.parentElement, tr = f.parentElement; b.focus({ preventScroll: true }); if (f.offsetLeft < tr.scrollLeft || f.offsetLeft + f.offsetWidth > tr.scrollLeft + tr.clientWidth) tr.scrollTo({ left: f.offsetLeft - 24, behavior: calm.matches ? 'instant' : 'smooth' }); if (!up && !calm.matches) f.querySelector('.plot').animate([{ opacity: 0, translate: '-10px' }, { opacity: 1, translate: '0' }], { duration: 200, easing: 'cubic-bezier(.23,1,.32,1)' }) } },
+      h('span', { class: 'pic' }, h('span', {}, t.title), img(t.img.replace('/poster/small/', '/poster/medium/'))), h('b', {}, t.title), h('small', {}, t.imdb ? [h('strong', {}, `IMDb ${t.imdb}`), t.year && `, ${t.year}`] : [t.length, t.year].filter(Boolean).join(', '), fresh && h('i', {}, 'New'))),
+      up && h('div', { class: 'plot' }, h('h3', {}, t.title), h('p', { class: 'by' }, [t.year, t.length, t.by].filter(Boolean).join(', ')), t.imdb && h('p', { class: 'rate' }, `IMDb ${t.imdb}`), t.plot && h('p', { class: 'text' }, t.plot), h('p', { class: 'go' }, h('a', { href: web(t), target: '_blank', rel: 'noopener' }, 'Open in Stremio'), h('a', { href: t.id ? `https://www.imdb.com/title/${t.id}/` : `https://www.youtube.com/watch?v=${t.yt}`, target: '_blank', rel: 'noopener' }, t.id ? 'IMDb' : 'YouTube')))) }
+  track = h('div', { class: `track${wide ? ' wide' : ''}`, 'data-order': order, tabindex: '-1' }, tiles.map(film))
+  box.replaceChildren(track, h('div', { class: 'under' }, h('small', {}, note), h('span', { class: 'arrows' }, h('button', { 'aria-label': 'Earlier titles', onclick: () => slide(track, -1) }, '‹'), h('button', { 'aria-label': 'More titles', onclick: () => slide(track, 1) }, '›'))))
+  track.scrollLeft = before === order ? left : 0
+  if (!was.size || before === order || calm.matches) return
+  for (const e of track.children) { const x = e.getBoundingClientRect().left; if (x > innerWidth) break; const from = was.get(e.dataset.t), d = from - x
+    if (from == null) e.animate([{ opacity: 0, scale: .95 }, { opacity: 1, scale: 1 }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' }); else if (Math.abs(d) > 1) e.animate([{ translate: `${Math.max(-1400, Math.min(1400, d))}px` }, { translate: '0' }], { duration: 300, easing: 'cubic-bezier(.77,0,.175,1)' }) }
 }
 const options = (type, skip) => GROUPS.map(g => { const o = entries().filter(([id, s]) => (GROUPS.includes(s.group) ? s.group : 'Yours') === g && media(s) === type && !skip.includes(id)); return o.length > 0 && h('optgroup', { label: g }, o.map(([id, s]) => h('option', { value: id }, s.label))) })
 const chooser = (label, k, body, then) => h('select', { class: 'add', 'data-k': k, 'aria-label': label, onchange: e => { then(e.target.value); draw() } }, h('option', { value: '' }, label), body)
-const kept = { id: null, box: null } // the titles box survives a redraw, so its list can move instead of blinking
-const boxFor = id => { if (kept.id !== id) { kept.id = id; kept.box = h('div', { class: 'films' }); whole = false; openFilm = null } return kept.box }
-const closer = () => h('button', { class: 'close', 'aria-label': 'Close details', title: 'Close', onclick: () => pick(null) }, '✕')
+const kept = { id: null, box: null, tune: false } // the posters survive a redraw, so they can move instead of blinking
+const boxFor = (id, wide) => { if (kept.id !== id) { kept.id = id; kept.box = h('div', { class: `films${wide ? ' wide' : ''}` }); kept.tune = false; openFilm = null } else kept.tune = detail.querySelector('details')?.open ?? kept.tune; return kept.box }
+const closer = () => h('button', { class: 'close', 'aria-label': 'Close', title: 'Close', onclick: () => pick(null) }, '✕')
+const chip = (text, sub, go, off, label) => h('span', { class: 'chip' }, h('button', { onclick: go }, text, sub && h('small', {}, ` ${sub}`)), h('button', { 'aria-label': label, onclick: off }, '✕'))
+const fold = (label, open, body) => h('details', { open }, h('summary', {}, label), body)
 
 function rowDetail(row) {
-  const box = boxFor('row-' + row.id), was = JSON.parse(saved).rows.find(r => r.id === row.id), wide = row.type === 'channel', word = filmsOr(row.type), except = row.except || [], st = status.rows?.[row.id]
+  const box = boxFor('row-' + row.id, row.type === 'channel'), was = JSON.parse(saved).rows.find(r => r.id === row.id), wide = row.type === 'channel', word = filmsOr(row.type), except = row.except || [], st = status.rows?.[row.id]
   const same = was && st && JSON.stringify([was.feeds, was.except || []]) === JSON.stringify([row.feeds, except])
   const mix = { ...DEFAULT_MIX, ...row.mix }, equal = (a, b) => Object.keys(DIALS).every(k => a[k] === b[k]), preset = row.order === 'source' ? 'source' : Object.keys(PRESETS).find(p => equal(PRESETS[p], mix)) || 'custom'
   const show = async () => {
     const all = same && await file(`ranking/${row.id}.json`)
     if (all) {
       const scored = all.map(t => ({ ...t, w: weigh(t.raw, row.mix) })).sort(row.order === 'source' ? (a, b) => a.place - b.place : (a, b) => !!a.noPoster - !!b.noPoster || b.w.total - a.w.total)
-      return titles(box, scored.slice(0, Math.min(100, row.limit || 100)), wide, ['Titles', 'in tonight’s order'])
+      return titles(box, scored.slice(0, Math.min(100, row.limit || 100)), wide, 'In tonight’s order')
     }
     const lists = (await Promise.all(row.feeds.map(f => file(`source/${f}.json`)))).filter(Boolean), out = new Map()
     for (let i = 0; i < 30; i++) for (const p of lists) if (p[i] && !out.has(p[i].title + p[i].year)) out.set(p[i].title + p[i].year, p[i])
-    if (out.size) titles(box, [...out.values()].slice(0, 30), wide, ['A sample', 'the exact order comes after you publish'])
-    else box.replaceChildren(h('p', { class: 'soft' }, row.feeds.length ? 'Titles appear here after you publish.' : 'Choose a source to fill this row.'))
+    if (out.size) titles(box, [...out.values()].slice(0, 30), wide, 'A sample. The exact order comes after you publish')
+    else box.replaceChildren(h('p', { class: 'none' }, row.feeds.length ? 'Titles appear here after you publish.' : 'Choose a source to fill this row.'))
   }
   show()
   const setMix = m => { delete row.order; if (equal(m, DEFAULT_MIX)) delete row.mix; else row.mix = { ...m } }
-  const still = row.feeds.length > 0 && row.feeds.every(f => pace(setup.sources[f] || {}) === 'saved list'), help = h('p', { class: 'soft' }, HELP[preset], still && mix.fresh > 30 && preset !== 'source' ? ' This row’s sources never change, so New finds has nothing to lift.' : '')
+  const still = row.feeds.length > 0 && row.feeds.every(f => pace(setup.sources[f] || {}) === 'saved list')
   const drop = (k, id) => { row[k] = row[k].filter(f => f !== id); if (k === 'except' && !row[k].length) delete row[k]; draw() }
-  const used = (id, k) => { const s = setup.sources[id] || { label: id }, f = status.feeds?.[id]; return h('div', { class: 'src' }, h('button', { class: 'open', onclick: () => { tab = 'sources'; group = 'All'; pick(id) } }, h('b', {}, k === 'except' ? `Not in ${s.label}` : s.label), h('small', {}, k === 'except' ? 'Its titles are left out' : `${figures(f?.usable, word, f)}${f ? `, ${pace(s)}` : ''}`)), h('button', { class: 'close', 'aria-label': `Remove ${s.label}`, onclick: () => drop(k, id) }, '✕')) }
-  const order = h('select', { 'data-k': 'order', 'aria-label': 'Order', onchange: e => { const p = e.target.value; if (p === 'source') { row.order = 'source'; delete row.mix } else if (p !== 'custom') setMix(PRESETS[p]); draw() } }, [...Object.keys(PRESETS), 'source', ...(preset === 'custom' ? ['custom'] : [])].map(p => h('option', { value: p, selected: p === preset }, p === 'source' ? 'Source’s own order' : p === 'custom' ? 'Your own mix' : p)))
-  return [h('div', { class: 'title' }, h('input', { type: 'text', 'aria-label': 'Row name', maxlength: 60, value: row.name, oninput: e => { row.name = e.target.value; const b = list.querySelector(`[data-id="${row.id}"] b`); if (b) b.textContent = row.name; bars() } }), h('label', { class: 'live' }, 'In Stremio', h('input', { type: 'checkbox', role: 'switch', class: 'sw', 'data-k': 'live', checked: !row.off, onchange: e => switchRow(row, e.target.checked) })), closer()),
-    row.about && h('p', {}, row.about),
-    st && factList([[wide ? 'Videos' : 'Films', shownCount(row).toLocaleString()], ['Average IMDb', st.imdb], ['Typical length', st.length], ['Years', span(st.years)], ['Chosen from', shownCount(row) < st.items && st.items.toLocaleString()]]), mostly(st),
-    h('div', { class: 'block' }, h('h3', {}, 'Sources'), row.feeds.map(f => used(f, 'feeds')), except.map(f => used(f, 'except')), h('div', { class: 'line' }, chooser('Add a source', 'add-' + row.id, options(row.type, [...row.feeds, ...except]), id => row.feeds.push(id)), row.feeds.length > 0 && chooser('Leave out titles from', 'not-' + row.id, options(row.type, [...row.feeds, ...except]), id => { row.except = [...except, id] })),
-      !was && !row.feeds.length && h('p', {}, h('button', { class: 'link', onclick: () => { row.type = wide ? 'movie' : 'channel'; if (row.type === 'channel') { row.pages = true; delete row.limit } else { delete row.pages; row.limit = 100 } draw() } }, wide ? 'Make it a film row instead' : 'Make it a video row instead'))),
-    h('div', { class: 'block' }, h('div', { class: 'pair' }, h('h3', {}, 'Order'), order), help,
-      h('details', { open: preset === 'custom' }, h('summary', {}, 'Fine-tune'), h('div', { class: 'dials' }, Object.entries(DIALS).map(([k, name]) => { const out = h('output', {}, mix[k]); return h('label', {}, name, h('input', { type: 'range', min: 0, max: 100, step: 5, value: mix[k], oninput: e => { mix[k] = +e.target.value; out.textContent = mix[k]; setMix(mix); bars(); show() }, onchange: () => draw() }), out) })), !row.pages && h('div', { class: 'grid' }, num('Most titles to show', row, 'limit', 'All')))),
+  const used = (id, k) => { const s = setup.sources[id] || { label: id }, f = status.feeds?.[id]; return chip(k === 'except' ? `Not in ${s.label}` : s.label, k === 'feeds' && f ? f.usable.toLocaleString() : '', () => { tab = 'sources'; group = 'All'; pick(id) }, () => drop(k, id), `Remove ${s.label}`) }
+  const order = h('select', { 'data-k': 'order', 'aria-label': 'Order', title: HELP[preset], onchange: e => { const p = e.target.value; if (p === 'source') { row.order = 'source'; delete row.mix } else if (p !== 'custom') setMix(PRESETS[p]); draw() } }, [...Object.keys(PRESETS), 'source', ...(preset === 'custom' ? ['custom'] : [])].map(p => h('option', { value: p, selected: p === preset }, p === 'source' ? 'Source’s own order' : p === 'custom' ? 'Your own mix' : p)))
+  return [h('div', { class: 'title' }, h('input', { type: 'text', 'aria-label': 'Row name', maxlength: 60, value: row.name, oninput: e => { row.name = e.target.value; const b = list.querySelector(`[data-id="${row.id}"] b`); if (b) b.textContent = row.name; bars() } }), order,
+      row.off ? h('button', { class: 'main', 'data-k': 'live', onclick: () => switchRow(row, true) }, 'Add to Stremio') : h('button', { 'data-k': 'live', onclick: () => switchRow(row, false) }, 'Remove from Stremio'), closer()),
+    h('p', { class: 'sum' }, row.about && `${row.about}. `, about(st, st && shownCount(row), word)),
     box,
-    h('div', { class: 'acts' }, h('button', { class: 'link bad', onclick: () => { if (confirm(`Delete the row "${row.name}"? Its sources stay.`)) { setup.rows = setup.rows.filter(r => r !== row); sel.rows = null; draw() } } }, 'Delete row'))]
+    h('div', { class: 'line' }, row.feeds.map(f => used(f, 'feeds')), except.map(f => used(f, 'except')), chooser('Add a source', 'add-' + row.id, options(row.type, [...row.feeds, ...except]), id => row.feeds.push(id)), row.feeds.length > 0 && chooser('Leave out titles from', 'not-' + row.id, options(row.type, [...row.feeds, ...except]), id => { row.except = [...except, id] }),
+      !was && !row.feeds.length && h('button', { class: 'link', onclick: () => { row.type = wide ? 'movie' : 'channel'; if (row.type === 'channel') { row.pages = true; delete row.limit } else { delete row.pages; row.limit = 100 } draw() } }, wide ? 'Make it a film row instead' : 'Make it a video row instead'),
+    fold('Fine-tune', kept.tune, [h('p', {}, HELP[preset], still && mix.fresh > 30 && preset !== 'source' ? ' This row’s sources never change, so New finds has nothing to lift.' : ''), h('div', { class: 'dials' }, Object.entries(DIALS).map(([k, name]) => { const out = h('output', {}, mix[k]); return h('label', {}, name, h('input', { type: 'range', min: 0, max: 100, step: 5, value: mix[k], 'data-k': 'dial-' + k, oninput: e => { mix[k] = +e.target.value; out.textContent = mix[k]; setMix(mix); bars(); show() }, onchange: () => draw() }), out) })),
+      h('div', { class: 'grid' }, !row.pages && num('Most titles to show', row, 'limit', 'All')), h('button', { class: 'link bad', onclick: () => { if (confirm(`Delete the row "${row.name}"? Its sources stay.`)) { setup.rows = setup.rows.filter(r => r !== row); sel.rows = null; draw() } } }, 'Delete row')]))]
 }
 const summary = f => [f.genre, f.types?.length > 1 ? 'films and shorts' : 'features', f.minRating && `rated ${f.minRating}+`, (f.minVotes || f.maxVotes) && `${f.minVotes ? f.minVotes.toLocaleString() : 'up'}${f.maxVotes ? ` to ${f.maxVotes.toLocaleString()}` : '+'} votes`, f.minRuntime && `${f.minRuntime}+ min`, f.maxRuntime && `under ${f.maxRuntime} min`, f.minYear && `from ${f.minYear}`, f.maxYear && `until ${f.maxYear}`].filter(Boolean).join(', ')
 function sourceDetail(id, s) {
-  const st = status.feeds?.[id], box = boxFor('src-' + id), film = media(s) === 'movie', urls = [s.url || s.source || []].flat().filter(u => /^https:/.test(u)), inside = uses(id)
-  file(`source/${id}.json`).then(t => t?.length ? titles(box, t, !film, ['Titles', t.length < st.usable ? `${t.length} of ${st.usable.toLocaleString()}, best rated and newest first` : 'best rated and newest first']) : box.replaceChildren(h('p', { class: 'soft' }, waiting(s, st) ? 'Waiting for the YouTube key.' : st ? 'No titles to show.' : 'Titles appear here after you publish.')))
+  const st = status.feeds?.[id], box = boxFor('src-' + id, media(s) === 'channel'), film = media(s) === 'movie', urls = [s.url || s.source || []].flat().filter(u => /^https:/.test(u)), inside = uses(id)
+  file(`source/${id}.json`).then(t => t?.length ? titles(box, t, !film, t.length < st.usable ? `${t.length} of ${st.usable.toLocaleString()}, best and newest first` : 'Best and newest first') : box.replaceChildren(h('p', { class: 'none' }, waiting(s, st) ? 'Waiting for the YouTube key.' : st ? 'No titles to show.' : 'Titles appear here after you publish.')))
   const use = (rid, on) => { const r = setup.rows.find(r => r.id === rid); if (!on) r.feeds = r.feeds.filter(f => f !== id); else { r.feeds.push(id); if (r.except) { r.except = r.except.filter(f => f !== id); if (!r.except.length) delete r.except } } }
   const free = off => setup.rows.filter(r => r.type === media(s) && !r.feeds.includes(id) && !!r.off === off).map(r => h('option', { value: r.id }, r.name))
-  return [h('div', { class: 'title' }, h('input', { type: 'text', 'aria-label': 'Source name', maxlength: 80, value: s.label, oninput: e => { s.label = e.target.value; bars() } }), closer()), s.about && h('p', {}, s.about), st?.error && !waiting(s, st) && h('p', { class: 'err' }, `${st.error}.${st.usedCopy ? ' Using the last good copy.' : ''}`),
-    st && factList([[film ? 'Films' : 'Videos', st.usable.toLocaleString()], ['Average IMDb', st.imdb], ['Typical length', st.length], ['Years', span(st.years)], ['Read', { nightly: 'Nightly', weekly: 'Weekly', 'saved list': 'Saved list' }[pace(s)]], ['New', st.fresh]]), mostly(st),
-    s.plugin !== 'page' && urls.length > 0 && h('p', {}, urls.slice(0, 6).map((u, i) => [i ? ', ' : 'From ', h('a', { href: u, target: '_blank', rel: 'noopener' }, urls.length > 1 ? decodeURIComponent(u.split('/').pop()).replaceAll('_', ' ') : new URL(u).hostname.replace(/^(www|en)\./, ''))])),
-    h('div', { class: 'block' }, h('h3', {}, 'Used in'), inside.map(r => h('div', { class: 'src' }, h('button', { class: 'open', onclick: () => { tab = 'rows'; pick(r.id) } }, h('b', {}, r.name), h('small', {}, r.off ? 'Ready to add' : 'In Stremio')), h('button', { class: 'close', 'aria-label': `Stop using it in ${r.name}`, onclick: () => { use(r.id, false); draw() } }, '✕'))),
-      h('div', { class: 'line' }, chooser('Use in a row', 'use', [['In Stremio', free(false)], ['Ready to add', free(true)]].map(([l, o]) => o.length > 0 && h('optgroup', { label: l }, o)), rid => use(rid, true)), h('button', { class: 'link', onclick: () => { const r = addRow({ name: s.label.slice(0, 60), type: media(s), feeds: [id], ...(!film && { pages: true, limit: undefined }) }); tab = 'rows'; pick(r.id) } }, 'New row from this'))),
-    s.plugin === 'page' && h('label', { class: 'field' }, 'Link', h('input', { type: 'url', value: s.url, oninput: e => { s.url = e.target.value.trim(); bars() } })),
-    s.plugin === 'list' && h('label', { class: 'field' }, 'Titles, one per line', h('textarea', { value: s.text, oninput: e => { s.text = e.target.value; bars() } })),
-    film && h('div', { class: 'block' }, h('h3', {}, 'Limits'), h('p', { class: 'soft' }, `Takes ${summary(s.filter || {})}.`), h('details', {}, h('summary', {}, 'Change limits'), limits(s))),
+  return [h('div', { class: 'title' }, h('input', { type: 'text', 'aria-label': 'Source name', maxlength: 80, value: s.label, oninput: e => { s.label = e.target.value; bars() } }), h('button', { onclick: () => { const r = addRow({ name: s.label.slice(0, 60), type: media(s), feeds: [id], ...(!film && { pages: true, limit: undefined }) }); tab = 'rows'; pick(r.id) } }, 'New row from this'), closer()),
+    h('p', { class: 'sum' }, s.about && `${s.about}. `, about(st, st?.usable, film ? 'film' : 'video'), ` ${{ nightly: 'Read every night', weekly: 'Read every week', 'saved list': 'A saved list' }[pace(s)]}`, s.plugin !== 'page' && urls.length > 0 && [' from ', urls.slice(0, 6).map((u, i) => [i ? ', ' : '', h('a', { href: u, target: '_blank', rel: 'noopener' }, urls.length > 1 ? decodeURIComponent(u.split('/').pop()).replaceAll('_', ' ') : new URL(u).hostname.replace(/^(www|en)\./, ''))])], '.'),
+    st?.error && !waiting(s, st) && h('p', { class: 'warn' }, `${st.error}.${st.usedCopy ? ' Using the last good copy.' : ''}`),
     box,
-    st?.missed > 0 && h('details', {}, h('summary', {}, `${plural(st.missed, 'title')} not recognised`), h('p', { class: 'soft' }, st.unmatched.slice(0, 60).join('; '))),
-    h('div', { class: 'acts' }, h('button', { class: 'link bad', onclick: () => {
-      const sole = uses(id).filter(r => r.feeds.length === 1)
-      if (!confirm(`Delete the source "${s.label}"?${sole.length ? ` This leaves ${sole.map(r => `"${r.name}"`).join(', ')} empty.` : ''}`)) return
-      delete setup.sources[id]; for (const r of setup.rows) { r.feeds = r.feeds.filter(f => f !== id); if (r.except) { r.except = r.except.filter(f => f !== id); if (!r.except.length) delete r.except } } sel.sources = null; draw()
-    } }, 'Delete source'))]
+    h('div', { class: 'line' }, inside.length > 0 && h('span', {}, 'Used in'), inside.map(r => chip(r.name, r.off ? 'not added' : '', () => { tab = 'rows'; pick(r.id) }, () => { use(r.id, false); draw() }, `Stop using it in ${r.name}`)), chooser('Use in a row', 'use', [['In Stremio', free(false)], ['Ready to add', free(true)]].map(([l, o]) => o.length > 0 && h('optgroup', { label: l }, o)), rid => use(rid, true)),
+    fold('Settings', !st || kept.tune, [s.plugin === 'page' && h('label', { class: 'field' }, 'Link', h('input', { type: 'url', value: s.url, oninput: e => { s.url = e.target.value.trim(); bars() } })),
+      s.plugin === 'list' && h('label', { class: 'field' }, 'Titles, one per line', h('textarea', { value: s.text, oninput: e => { s.text = e.target.value; bars() } })),
+      film ? [h('p', {}, `Takes ${summary(s.filter || {})}.`), limits(s)] : h('div', { class: 'grid' }, num('Shortest, minutes', s, 'minMinutes', 'Any'), num('Longest, minutes', s, 'maxMinutes', 'Any')),
+      st?.missed > 0 && h('p', {}, `${plural(st.missed, 'title')} not recognised: ${st.unmatched.slice(0, 40).join('; ')}`),
+      h('button', { class: 'link bad', onclick: () => {
+        const sole = uses(id).filter(r => r.feeds.length === 1)
+        if (!confirm(`Delete the source "${s.label}"?${sole.length ? ` This leaves ${sole.map(r => `"${r.name}"`).join(', ')} empty.` : ''}`)) return
+        delete setup.sources[id]; for (const r of setup.rows) { r.feeds = r.feeds.filter(f => f !== id); if (r.except) { r.except = r.except.filter(f => f !== id); if (!r.except.length) delete r.except } } sel.sources = null; draw()
+      } }, 'Delete source')]))]
 }
 function limits(s) {
   s.filter ??= { types: ['movie'] }; const f = s.filter
@@ -263,20 +276,20 @@ function bars() {
     c && h('button', { disabled: busy, onclick: () => { setup = JSON.parse(saved); message = null; draw() } }, 'Undo'), c && h('button', { class: 'main', disabled: busy, onclick: publish }, 'Publish'), !c && message && !/…$/.test(message.text) && h('button', { onclick: () => { message = null; bars() } }, 'Dismiss')].filter(Boolean))
 }
 function draw() {
-  const k = document.activeElement?.dataset?.k, y = list.scrollTop, dy = detail.scrollTop
+  const k = document.activeElement?.dataset?.k, y = scrollY, x = detail.querySelector('.track')?.scrollLeft, fx = list.querySelector('.filters')?.scrollLeft || 0
   for (const b of document.querySelectorAll('nav button')) if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current')
   $('#key').textContent = key ? 'Forget key' : 'Enter key'
   const item = tab === 'rows' ? setup.rows.find(r => r.id === sel.rows) : setup.sources[sel.sources]
-  const fx = list.querySelector('.filters')?.scrollLeft || 0
-  list.replaceChildren(...[(tab === 'rows' ? rowsList() : sourcesList()), h('p', { class: 'foot' }, status.builtAt ? `Rebuilt ${ago(status.builtAt)}. ` : '', h('a', { href: ADDON.href.replace(/^https?:/, 'stremio:') }, 'Install in Stremio'))].flat(2).filter(Boolean)); list.scrollTop = y; const f = list.querySelector('.filters'); if (f) f.scrollLeft = fx
-  detail.hidden = !item; document.body.classList.toggle('deep', !!item)
-  if (item) detail.replaceChildren(...[h('button', { class: 'link back', style: { 'padding-left': '0' }, onclick: () => pick(null) }, `‹ ${tab === 'rows' ? 'Rows' : 'Sources'}`), ...(tab === 'rows' ? rowDetail(item) : sourceDetail(sel.sources, item))].filter(Boolean))
-  detail.scrollTop = dy
+  if (item) detail.replaceChildren(...(tab === 'rows' ? rowDetail(item) : sourceDetail(sel.sources, item)).filter(Boolean))
+  list.replaceChildren(...[(tab === 'rows' ? rowsList() : sourcesList()), h('p', { class: 'foot' }, status.builtAt ? `Rebuilt ${ago(status.builtAt)}. ` : '', h('a', { href: ADDON.href.replace(/^https?:/, 'stremio:') }, 'Install in Stremio'))].flat(2).filter(Boolean))
+  const f = list.querySelector('.filters'), t = detail.querySelector('.track'); if (f) f.scrollLeft = fx; if (t && x) t.scrollLeft = x
+  scrollTo({ top: y, behavior: 'instant' })
   if (k) document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true })
   bars()
 }
-for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => { if (setup) { tab = b.dataset.tab; sel[tab] = null; draw(); list.scrollTop = 0 } })
+for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => { if (setup) { tab = b.dataset.tab; sel[tab] = null; draw(); scrollTo(0, 0) } })
 $('#key').addEventListener('click', () => { if (!key) return askKey(); if (confirm('Forget the access key on this device?')) { forget(); draw() } })
 addEventListener('keydown', e => { if (e.key === 'Escape' && !dialog.open && setup && sel[tab] && !/^(SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) pick(null) })
 addEventListener('beforeunload', e => { if (changed()) e.preventDefault() })
-load().then(draw).catch(e => { $('#key').textContent = key ? 'Forget key' : 'Enter key'; list.replaceChildren(h('div', { class: 'empty' }, h('p', { class: 'err' }, e.message), h('button', { style: { 'margin-top': '10px' }, onclick: () => location.reload() }, 'Try again'))) })
+// Opens on the first ready-made row, so there is something to discover straight away
+load().then(() => { sel.rows = setup.rows.find(r => r.off)?.id || null; draw() }).catch(e => { $('#key').textContent = key ? 'Forget key' : 'Enter key'; list.replaceChildren(h('div', { class: 'empty' }, h('p', { class: 'err' }, e.message), h('button', { style: { 'margin-top': '10px' }, onclick: () => location.reload() }, 'Try again'))) })

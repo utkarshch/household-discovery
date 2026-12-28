@@ -97,12 +97,12 @@ const preview = i => i.kind === 'film'
   ? { id: i.id, type: 'movie', name: i.title, releaseInfo: String(i.year || ''), genres: i.genres, poster: `https://images.metahub.space/poster/small/${i.id}/img`, posterShape: 'poster', imdbRating: score(i), runtime: i.runtime ? `${i.runtime} min` : undefined, description: i.plot || undefined, director: i.director, cast: i.cast, background: i.background, logo: i.logo }
   : { id: i.id, type: 'channel', name: i.title, poster: `https://i.ytimg.com/vi/${i.yt}/hqdefault.jpg`, posterShape: 'landscape', ...(i.seconds && { runtime: length(i.seconds) }), description: [why(i), i.description].filter(Boolean).join('\n\n') }
 // What a row or source holds, in a few figures for the portal
-const common = (l, n) => { const c = {}; for (const x of l) c[x] = (c[x] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]) }
+const common = (l, n, least) => { const c = {}; for (const x of l) c[x] = (c[x] || 0) + 1; return Object.entries(c).filter(x => x[1] >= least).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]) }
 const middle = l => l.sort((a, b) => a - b)[l.length >> 1]
 const facts = (items, taken) => {
   const rated = items.filter(i => i.kind === 'film' && i.votes), years = items.map(i => i.year).filter(Boolean), secs = items.map(i => i.seconds).filter(Boolean)
-  const cover = items.find(i => i.poster !== false && !taken.has(i.id)) || items[0]; if (cover) taken.add(cover.id)
-  return { ...(cover && { cover: tile(cover).img }), ...(rated.length && { imdb: (rated.reduce((a, i) => a + i.rating, 0) / rated.length).toFixed(1) }), ...(years.length && { years: [Math.min(...years), Math.max(...years)] }), ...(secs.length && { length: length(middle(secs)) }), genres: common(items.flatMap(i => i.genres || []), 3), countries: common(items.flatMap(i => i.country || []), 3) }
+  const seen = items.filter(i => i.poster !== false), covers = [...seen.filter(i => !taken.has(i.id)), ...seen.filter(i => taken.has(i.id))].slice(0, 6); covers.slice(0, 4).forEach(i => taken.add(i.id))
+  return { covers: covers.map(i => tile(i).img), ...(rated.length && { imdb: (rated.reduce((a, i) => a + i.rating, 0) / rated.length).toFixed(1) }), ...(years.length && { years: [Math.min(...years), Math.max(...years)] }), ...(secs.length && { length: length(middle(secs)) }), genres: common(items.flatMap(i => i.genres || []), 3, items.length / 10), countries: common(items.flatMap(i => i.country || []), 3, items.length / 10) }
 }
 const rowCovers = new Set(), feedCovers = new Set()
 const catalogs = [], videos = new Map()

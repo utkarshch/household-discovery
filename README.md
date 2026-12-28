@@ -6,7 +6,7 @@ Rows, sources, limits and ranking all live in `config/setup.json`. Change them i
 **https://utkarshch.github.io/household-discovery/portal/**
 
 ## The portal
-- **Rows:** what is in Stremio, and ready-made rows to add, as cards or a list. Open one for its figures, sources, order and titles with IMDb ratings. Drag to reorder.
+- **Rows:** what is in Stremio, and ready-made rows to add, as poster shelves or a list. Open one to see its posters with IMDb ratings, and change its sources and order. Drag to reorder.
 - **Sources:** everything in the library, grouped by kind, split into in use and available. Each page shows its titles and which rows use it.
 - **Watching happens in Stremio.** The add-on sends each film's synopsis, IMDb rating, length, director, logo and backdrop, so Stremio can show them while you browse.
 - **Key:** one GitHub fine-grained token for this repository only, with Contents set to "Read and write". It is stored in the browser that entered it. Never commit it.
@@ -23,7 +23,7 @@ This repository is public, so row names, links and pasted lists are public too.
 | `criterion` | Criterion's films, from Wikidata | Weekly |
 | `imdb` | A search over IMDb's non-commercial data | Weekly |
 | `saved`, `list` | Saved and pasted lists | Never changes |
-| `hackertube` | The HackerTube export in `data/` | When the file is replaced |
+| `hackertube` | The HackerTube export in `data/`, split by video length with `minMinutes` and `maxMinutes` | When the file is replaced |
 
 `keep: true` holds on to earlier finds from pages that only show their latest. Sources no visible row uses have no effect on ranking.
 Readers follow robots.txt. Left out because they block or refuse automated readers: Letterboxd, Criterion's own site, Senses of Cinema, Screen Slate, BBC Culture, They Shoot Pictures. High on Films, The Film Stage and iCheckMovies ask AI crawlers to stay away, so nothing new is collected from them.
