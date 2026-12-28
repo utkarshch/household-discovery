@@ -10,7 +10,13 @@
       "except": [
         "weird-366"
       ],
-      "limit": 100
+      "limit": 100,
+      "mix": {
+        "quality": 40,
+        "agreement": 25,
+        "fresh": 60,
+        "shuffle": 60
+      }
     },
     {
       "id": "out-of-the-box",
@@ -105,7 +111,7 @@
           "movie"
         ],
         "minRuntime": 60,
-        "minRating": 7.0,
+        "minRating": 7,
         "minVotes": 4000,
         "maxVotes": 50000
       },
