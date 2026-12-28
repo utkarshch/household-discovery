@@ -80,6 +80,19 @@
       "about": "Hacker News favourites, an hour or longer"
     },
     {
+      "id": "docs",
+      "type": "movie",
+      "name": "Documentaries worth your night",
+      "about": "Oscar and IDFA winners, plus little-seen favourites",
+      "feeds": [
+        "oscar-docs",
+        "idfa",
+        "hidden-docs"
+      ],
+      "limit": 100,
+      "group": "True stories"
+    },
+    {
       "id": "fresh-finds",
       "type": "movie",
       "name": "Fresh finds",
@@ -288,20 +301,6 @@
       "limit": 100,
       "off": true,
       "group": "For a certain mood"
-    },
-    {
-      "id": "docs",
-      "type": "movie",
-      "name": "Documentaries worth your night",
-      "about": "Oscar and IDFA winners, plus little-seen favourites",
-      "feeds": [
-        "oscar-docs",
-        "idfa",
-        "hidden-docs"
-      ],
-      "limit": 100,
-      "off": true,
-      "group": "True stories"
     },
     {
       "id": "short-docs",
@@ -752,7 +751,7 @@
           "movie"
         ],
         "minRuntime": 60,
-        "minRating": 6.0,
+        "minRating": 6,
         "minVotes": 1000
       }
     },
@@ -953,7 +952,7 @@
           "movie"
         ],
         "minRuntime": 60,
-        "minRating": 7.0,
+        "minRating": 7,
         "minVotes": 1000
       }
     },
