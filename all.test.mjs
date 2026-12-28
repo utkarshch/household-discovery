@@ -73,3 +73,13 @@ test('robots rules are followed', () => {
   const r = 'User-agent: BadBot\nDisallow: /\n\nUser-agent: *\nDisallow: /private\nAllow: /private/ok\nDisallow: /*.pdf'
   assert.ok(allowed(r, '/lists')); assert.ok(!allowed(r, '/private/x')); assert.ok(allowed(r, '/private/ok')); assert.ok(!allowed(r, '/a/b.pdf')); assert.ok(allowed('', '/x')); assert.ok(!allowed('User-agent: *\nDisallow: /', '/x'))
 })
+
+import { links } from './feeds/wikipedia.mjs'
+test('Wikipedia tables give film articles with their award year', () => {
+  const row = (y, t, a = '') => `<tr ${a}><td>${y}</td><td><i><a href="/wiki/${t}" title="x">x</a></i></td><td><a href="/wiki/Some_Director">d</a></td></tr>`
+  const html = `<p><i><a href="/wiki/In_Prose">x</a></i></p><table class="wikitable">${row(1979, 'Stalker_(1979_film)', 'style="background:#FAEB86"')}${row('', 'P%C4%81ka%3A_Two')}</table><table class="navbox"><i><a href="/wiki/Nav">x</a></i></table>`
+  assert.deepEqual([...links(html)], [['Stalker (1979 film)', '1979'], ['Pāka: Two', '1979']])
+  assert.deepEqual([...links(html, { winners: true }).keys()], ['Stalker (1979 film)'])
+  assert.deepEqual([...links(html, { all: true }).keys()], ['In Prose', 'Stalker (1979 film)', 'Pāka: Two'])
+})
+test('dates are not films and review labels are dropped', () => assert.deepEqual(fromLines(['December 14, 2026', 'Updated: Dec 3, 2026', 'CAPSULE: GANDAHAR (1987)', '2001: A Space Odyssey (1968)']).map(f => f.title), ['GANDAHAR', '2001: A Space Odyssey']))

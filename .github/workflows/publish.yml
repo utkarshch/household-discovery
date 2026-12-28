@@ -19,6 +19,9 @@ jobs:
         id: date
       - uses: actions/cache@v4
         with: { path: cache, key: 'imdb-${{ steps.date.outputs.week }}' }
+      # Which films have a Stremio page and poster. Saved after every run, so new sources are only checked once
+      - uses: actions/cache@v4
+        with: { path: cache/stremio.json, key: 'pages-${{ github.run_id }}', restore-keys: pages- }
       - run: node --test
       # Fails if nothing can be built, so the last good version stays online
       - run: node build.mjs

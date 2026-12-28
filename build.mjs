@@ -18,18 +18,26 @@ const day = process.env.DAY || new Date().toISOString().slice(0, 10)
 const report = { day, feeds: {}, rows: {} }
 
 // 1. Source: every feed returns plain listings. One broken feed must not stop the rest.
-const raw = {}, past = {}
+const LIVE = new Set(['page', 'site', 'wikipedia', 'criterion', 'experimenta', 'bfi'])
+const raw = {}, past = {}, keys = {}
 await Promise.all(Object.entries(feeds).map(async ([id, f]) => {
   if (f.plugin === 'imdb') { raw[id] = []; return }
-  if (['page', 'experimenta', 'bfi'].includes(f.plugin) && SITE) past[id] = await memory(id).then(m => m?.url === f.url ? m : null)
+  const key = JSON.stringify([f.plugin, f.url, f.follow, f.read]), live = LIVE.has(f.plugin)
+  if (live) past[id] = SITE ? await memory(id).then(m => m?.key === key ? m : null) : null
+  keys[id] = { key, read: day }
+  // Pages that rarely change are only opened again after "every" days
+  if (past[id] && f.every && (Date.parse(day) - Date.parse(past[id].read)) / 864e5 < f.every) { raw[id] = past[id].items; keys[id].read = past[id].read; return }
   try {
     raw[id] = await (await import(`./feeds/${f.plugin}.mjs`)).default(f, id)
     if (!raw[id].length) throw new Error('No film titles found')
     // A page that suddenly loses most of its titles has probably changed or been cut short
     const before = past[id]?.items.length || 0
-    if (before >= 10 && raw[id].length < before / 3) throw new Error(`Only ${raw[id].length} titles found, down from ${before}`)
+    if (!f.keep && before >= 10 && raw[id].length < before / 3) throw new Error(`Only ${raw[id].length} titles found, down from ${before}`)
+    // "keep" sources only show their latest titles, so earlier finds are held on to
+    if (f.keep && past[id]) { const k = i => i.imdb || `${i.title}|${i.year}`, got = new Set(raw[id].map(k)); raw[id] = [...raw[id], ...past[id].items.filter(i => !got.has(k(i)))].slice(0, 600) }
   } catch (e) {
     raw[id] = past[id]?.items || await json(`data/snapshots/${id}.json`).catch(() => [])
+    keys[id].read = past[id]?.read || null
     report.feeds[id] = { error: e.message, usedCopy: raw[id].length > 0 }
   }
 }))
@@ -61,8 +69,8 @@ for (const [feed, items] of Object.entries(raw)) {
     known.sources.push({ feed, picks: it.picks, label: feeds[feed].label, reason: it.reason })
     pool.set(id, known)
   }
-  report.feeds[feed] = { ...report.feeds[feed], found: items.length, usable: byFeed[feed].size, filtered, unmatched: missed }
-  if (feed in past) past[feed] = { url: feeds[feed].url, items, first: Object.fromEntries([...byFeed[feed]].map(id => [id, first ? first[id] || day : 'start'])) }
+  report.feeds[feed] = { ...report.feeds[feed], found: items.length, usable: byFeed[feed].size, filtered, unmatched: missed.slice(0, 80), missed: missed.length, ...(feed in past && { read: keys[feed].read }) }
+  if (feed in past) past[feed] = { ...keys[feed], items, first: Object.fromEntries([...byFeed[feed]].map(id => [id, first ? first[id] || day : 'start'])) }
 }
 // Films without a Stremio page are dead ends, so leave them out and say so in the report
 const seen = await check([...pool.values()].filter(i => i.kind === 'film').map(i => i.id))
@@ -71,28 +79,34 @@ for (const [id, i] of pool) if (i.kind === 'film' && seen[id]) {
   i.poster = seen[id].poster
   if (!seen[id].page) { report.noStremioPage.push(`${i.title} (${i.year})`); pool.delete(id); for (const s of Object.values(byFeed)) s.delete(id) }
 }
+for (const [feed, ids] of Object.entries(byFeed)) report.feeds[feed].fresh = [...ids].filter(id => { const d = past[feed]?.first?.[id]; return d && d !== 'start' && Date.parse(day) - Date.parse(d) < 21 * 864e5 }).length
+// Only sources that a visible row uses may count towards agreement. The rest are just waiting in the library.
+const inUse = new Set(rows.filter(r => !r.off).flatMap(r => r.feeds))
 // 3. Rank and 4. publish as static Stremio add-on files
 const out = new URL('./dist/', import.meta.url)
 await rm(out, { recursive: true, force: true })
 const put = async (path, data) => { const f = new URL(path, out); await mkdir(new URL('.', f), { recursive: true }); await writeFile(f, typeof data === 'string' ? data : JSON.stringify(data)) }
-const why = i => i.kind === 'video' ? i.sources[0].reason || i.sources[0].label : i.sources.map(s => s.reason ? `${s.label}. ${s.reason}` : s.label).join(' · ')
+const why = i => i.kind === 'video' ? i.sources[0].reason || i.sources[0].label : i.sources.slice(0, 3).map(s => !s.reason ? s.label : /^\d{4}$/.test(s.reason) ? `${s.label}, ${s.reason}` : `${s.label}. ${s.reason}`).join(' · ')
+// A row's view of a title: its own sources first, then others in use
+const view = (id, own) => { const i = pool.get(id), s = i.sources, mine = s.filter(x => own.includes(x.feed)); return { ...i, sources: [...mine, ...s.filter(x => !mine.includes(x) && inUse.has(x.feed))] } }
+const tile = i => ({ title: i.title, year: i.year, img: i.kind === 'film' ? `https://images.metahub.space/poster/small/${i.id}/img` : `https://i.ytimg.com/vi/${i.yt}/mqdefault.jpg`, why: why(i), ...(i.poster === false && { noPoster: true }), ...(i.added && { added: i.added }) })
 const preview = i => i.kind === 'film'
   ? { id: i.id, type: 'movie', name: i.title, releaseInfo: String(i.year || ''), genres: i.genres, poster: `https://images.metahub.space/poster/small/${i.id}/img`, posterShape: 'poster', description: why(i) }
   : { id: i.id, type: 'channel', name: i.title, poster: `https://i.ytimg.com/vi/${i.yt}/hqdefault.jpg`, posterShape: 'landscape', ...(i.seconds && { runtime: length(i.seconds) }), description: [why(i), i.description].filter(Boolean).join('\n\n') }
 const catalogs = [], videos = new Map()
 for (const row of rows) {
-  if (row.off) { report.rows[row.id] = { name: row.name, items: 0, off: true }; continue }
-  const collect = fs => [...new Set(fs.flatMap(f => [...(byFeed[f] || [])]))].map(id => pool.get(id))
+  const collect = fs => [...new Set(fs.flatMap(f => [...(byFeed[f] || [])]))].map(id => view(id, fs))
   const skip = new Set((row.except || []).flatMap(f => [...(byFeed[f] || [])]))
   let name = row.name, items = collect(row.feeds).filter(i => !skip.has(i.id))
   const standIn = !items.length && !!row.fallback
   if (standIn) { name = row.fallback.name; items = collect(row.fallback.feeds) }
-  report.rows[row.id] = { name, items: items.length, standIn }
+  report.rows[row.id] = { name, items: items.length, standIn, ...(row.off && { off: true }) }
   if (!items.length) continue
   const top = rank(items, day, row).map(x => x.item)
   // The portal gets every candidate with its raw scores, so its dials can preview a change before publishing
   const place = new Map(items.map((i, n) => [i.id, n]))
-  await put(`portal/ranking/${row.id}.json`, rank(items, day, { ...row, limit: 400 }).map(({ item: i, raw }) => ({ title: i.title, year: i.year, img: i.kind === 'film' ? `https://images.metahub.space/poster/small/${i.id}/img` : `https://i.ytimg.com/vi/${i.yt}/mqdefault.jpg`, noPoster: i.poster === false, why: why(i), added: i.added, place: place.get(i.id), raw })))
+  await put(`portal/ranking/${row.id}.json`, rank(items, day, { ...row, limit: 400 }).map(({ item: i, raw }) => ({ ...tile(i), place: place.get(i.id), raw })))
+  if (row.off) continue
   top.filter(i => i.kind === 'video').forEach(i => videos.set(i.id, i))
   // Stremio asks for the next page as skip=100, skip=200 and so on
   catalogs.push({ type: row.type, id: row.id, name, ...(row.pages && { extra: [{ name: 'skip' }] }) })
@@ -105,12 +119,13 @@ for (const v of videos.values()) {
   const stream = { streams: [{ ytId: v.yt, name: 'YouTube', description: [v.title, why(v)].join('\n') }, { externalUrl: `https://www.youtube.com/watch?v=${v.yt}`, name: 'Open in YouTube', description: 'Use this if the built-in player fails' }] }
   await put(`meta/channel/${v.id}.json`, meta); await put(`stream/channel/${v.id}.json`, stream)
 }
-await put('manifest.json', { id: 'community.household.discovery', version: `0.2.${day.replaceAll('-', '')}`, name: 'Household Discovery', description: 'Our own rows of opinionated films, shorts and videos. Video picks: HackerTube, hackertube.org (ODC-By 1.0).', resources: ['catalog', { name: 'meta', types: ['channel'], idPrefixes: ['ytv-'] }, { name: 'stream', types: ['channel'], idPrefixes: ['ytv-'] }], types: ['movie', 'channel'], catalogs })
+await put('manifest.json', { id: 'community.household.discovery', version: `0.3.${day.replaceAll('-', '')}`, name: 'Kobe Cinema', description: 'Our own rows of films and videos, picked from sources we trust. Video picks: HackerTube, hackertube.org (ODC-By 1.0).', resources: ['catalog', { name: 'meta', types: ['channel'], idPrefixes: ['ytv-'] }, { name: 'stream', types: ['channel'], idPrefixes: ['ytv-'] }], types: ['movie', 'channel'], catalogs })
 await put('_headers', '/*\n  Access-Control-Allow-Origin: *\n')
 await put('.nojekyll', '')
 await cp(new URL('./portal/', import.meta.url), new URL('portal/', out), { recursive: true })
 await cp(new URL('./rank.mjs', import.meta.url), new URL('portal/rank.mjs', out)); await cp(new URL('./lib.mjs', import.meta.url), new URL('portal/lib.mjs', out))
 for (const [id, m] of Object.entries(past)) if (m?.items?.length) await put(`portal/memory/${id}.json`, m)
+for (const [id, ids] of Object.entries(byFeed)) await put(`portal/source/${id}.json`, rank([...ids].map(x => view(x, [id])), day, { mix: { quality: 100, agreement: 0, fresh: 100, shuffle: 25 }, limit: 30 }).map(x => tile(x.item)))
 await put('portal/status.json', { setup, builtAt: new Date().toISOString(), hasYouTubeKey: !!process.env.YOUTUBE_API_KEY, ...report })
 await mkdir(new URL('./cache/', import.meta.url), { recursive: true })
 await writeFile(new URL('./cache/report.json', import.meta.url), JSON.stringify(report, null, 1))

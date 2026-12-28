@@ -17,7 +17,7 @@ async function file(name) {
   return createInterface({ input: createReadStream(f).pipe(createGunzip()), crlfDelay: Infinity })
 }
 export function passes(t, f) {
-  return f.types.includes(t.type) && (!f.genre || t.genres.includes(f.genre)) &&
+  return f.types.includes(t.type) && (!f.genre || t.genres.includes(f.genre)) && !(f.notGenre && t.genres.includes(f.notGenre)) &&
     t.rating >= (f.minRating ?? 0) && t.votes >= (f.minVotes ?? 0) && t.votes <= (f.maxVotes ?? Infinity) &&
     (f.minRuntime == null || t.runtime >= f.minRuntime) && (f.maxRuntime == null || (t.runtime > 0 && t.runtime <= f.maxRuntime)) &&
     (f.minYear == null || t.year >= f.minYear) && (f.maxYear == null || (t.year > 0 && t.year <= f.maxYear))

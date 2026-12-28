@@ -1,4 +1,4 @@
-# Household Discovery
+# Kobe Cinema
 
 A Stremio add-on made of plain files. `npm run build` reads the feeds, matches films to IMDb, ranks them and writes `dist/`.
 
@@ -6,12 +6,27 @@ Rows, sources, limits and ranking all live in `config/setup.json`. Change them i
 **https://utkarshch.github.io/household-discovery/portal/**
 
 ## The portal
-- **Rows:** add, rename, reorder, hide or delete; choose which sources a row includes or excludes; set the ranking dials and preview the result.
-- **Sources:** a web page (read again every night), a pasted list, or an IMDb search. Each shows how many titles were found, used and not recognised.
-- **Access key:** one GitHub fine-grained token for this repository only, with Contents set to "Read and write". It is stored in the browser that entered it. Never commit it.
+- **Rows:** switch ready-made rows on or off, drag to reorder, rename, choose sources, pick an order. The poster strip previews the result.
+- **Sources:** everything in the library, grouped by kind, split into in use and available. Each page shows its titles and which rows use it.
+- **Key:** one GitHub fine-grained token for this repository only, with Contents set to "Read and write". It is stored in the browser that entered it. Never commit it.
 - **Publishing** saves `config/setup.json` to `main`, which rebuilds the add-on in about two minutes. Every change is a commit, so any of them can be reverted.
 
 This repository is public, so row names, links and pasted lists are public too.
+
+## Sources
+| Plugin | Reads | How often |
+|---|---|---|
+| `wikipedia` | Film links on award and film-movement pages, matched to exact IMDb ids through Wikidata | Weekly |
+| `site` | The newest lists on a site: BFI, Taste of Cinema | Nightly |
+| `page` | Any single page with "Title (Year)" or IMDb links | Nightly |
+| `criterion` | Criterion's films, from Wikidata | Weekly |
+| `imdb` | A search over IMDb's non-commercial data | Weekly |
+| `saved`, `list` | Saved and pasted lists | Never changes |
+| `hackertube` | The HackerTube export in `data/` | When the file is replaced |
+
+`keep: true` holds on to earlier finds from pages that only show their latest. Sources no visible row uses have no effect on ranking.
+Readers follow robots.txt. Left out because they block or refuse automated readers: Letterboxd, Criterion's own site, Senses of Cinema, Screen Slate, BBC Culture, They Shoot Pictures. High on Films, The Film Stage and iCheckMovies ask AI crawlers to stay away, so nothing new is collected from them.
+Article links from Wikipedia are used under CC BY-SA 4.0; Wikidata is CC0. The portal typeface is Instrument Sans (OFL).
 
 ## Ranking
 Each title gets points out of 100 from four dials: quality, agreement between sources, new finds and a nightly shuffle (`rank.mjs`). Nothing is learned from viewing yet.

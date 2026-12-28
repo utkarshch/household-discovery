@@ -72,6 +72,246 @@
           "hackertube-lectures"
         ]
       }
+    },
+    {
+      "id": "fresh-finds",
+      "type": "movie",
+      "name": "Fresh finds",
+      "about": "New this month from BFI, Taste of Cinema and 366 Weird Movies",
+      "feeds": [
+        "bfi-lists",
+        "taste-of-cinema",
+        "weird-new"
+      ],
+      "limit": 100,
+      "off": true,
+      "mix": {
+        "quality": 30,
+        "agreement": 10,
+        "fresh": 100,
+        "shuffle": 40
+      }
+    },
+    {
+      "id": "festival-winners",
+      "type": "movie",
+      "name": "Festival winners",
+      "about": "Cannes, Venice, Berlin and Locarno top prizes",
+      "feeds": [
+        "palme-dor",
+        "golden-lion",
+        "golden-bear",
+        "golden-leopard"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "cannes-wild-side",
+      "type": "movie",
+      "name": "Cannes, the wild side",
+      "about": "Un Certain Regard",
+      "feeds": [
+        "un-certain-regard"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "first-films",
+      "type": "movie",
+      "name": "Great first films",
+      "about": "Debuts from Cannes, Rotterdam and India",
+      "feeds": [
+        "camera-dor",
+        "tiger-award",
+        "national-debut"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "tiny-budgets",
+      "type": "movie",
+      "name": "Made for almost nothing",
+      "about": "Great films on tiny budgets",
+      "feeds": [
+        "cassavetes"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "midnight",
+      "type": "movie",
+      "name": "Midnight movies",
+      "about": "Late-night cult, fantasy and folk horror",
+      "feeds": [
+        "midnight-movies",
+        "sitges",
+        "folk-horror"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "crowd",
+      "type": "movie",
+      "name": "Crowd-pleasers you missed",
+      "about": "Toronto audience favourites",
+      "feeds": [
+        "midnight-madness"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "kannada",
+      "type": "movie",
+      "name": "Best of Kannada",
+      "about": "National Award winners",
+      "feeds": [
+        "kannada"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "malayalam",
+      "type": "movie",
+      "name": "Best of Malayalam",
+      "about": "Kerala State and National Award winners",
+      "feeds": [
+        "malayalam"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "tamil",
+      "type": "movie",
+      "name": "Best of Tamil",
+      "about": "National Award winners",
+      "feeds": [
+        "tamil"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "india-winners",
+      "type": "movie",
+      "name": "India’s award winners",
+      "about": "National Awards and Filmfare critics",
+      "feeds": [
+        "national-award",
+        "filmfare-critics",
+        "bengali-marathi"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "parallel",
+      "type": "movie",
+      "name": "Parallel cinema",
+      "about": "India’s art-film movement",
+      "feeds": [
+        "parallel-cinema"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "asia",
+      "type": "movie",
+      "name": "Best of Asia",
+      "about": "Award nominees from across Asia",
+      "feeds": [
+        "asian-film-awards"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "new-waves",
+      "type": "movie",
+      "name": "New waves",
+      "about": "Movements that changed cinema",
+      "feeds": [
+        "new-waves"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "slow",
+      "type": "movie",
+      "name": "Slow and hypnotic",
+      "about": "For a quiet night",
+      "feeds": [
+        "slow-cinema"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "film-school",
+      "type": "movie",
+      "name": "Film school",
+      "about": "The Story of Film and Criterion",
+      "feeds": [
+        "story-of-film",
+        "criterion"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "docs",
+      "type": "movie",
+      "name": "Documentaries worth your night",
+      "about": "Oscar and IDFA winners, plus little-seen favourites",
+      "feeds": [
+        "oscar-docs",
+        "idfa",
+        "hidden-docs"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "short-docs",
+      "type": "movie",
+      "name": "Short documentaries",
+      "about": "Oscar winners, mostly under 40 minutes",
+      "feeds": [
+        "oscar-short-docs"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "animation",
+      "type": "movie",
+      "name": "Animation for grown-ups",
+      "about": "From the Annecy festival",
+      "feeds": [
+        "annecy"
+      ],
+      "limit": 100,
+      "off": true
+    },
+    {
+      "id": "ht-learn",
+      "type": "channel",
+      "name": "Lectures and documentaries",
+      "about": "HackerTube, without news and clips",
+      "feeds": [
+        "hackertube-lectures"
+      ],
+      "off": true,
+      "pages": true
     }
   ],
   "sources": {
@@ -87,7 +327,9 @@
         "minRating": 6.8,
         "minVotes": 4000,
         "maxVotes": 1000000
-      }
+      },
+      "group": "Cult & strange",
+      "about": "Jennifer Eiss’s cult film guide"
     },
     "weird-366": {
       "plugin": "saved",
@@ -101,7 +343,9 @@
         "minVotes": 5000,
         "maxVotes": 1000000
       },
-      "source": "https://366weirdmovies.com/the-weird-movie-list/"
+      "source": "https://366weirdmovies.com/the-weird-movie-list/",
+      "group": "Cult & strange",
+      "about": "The weirdest films ever made"
     },
     "critics-21c": {
       "plugin": "saved",
@@ -115,7 +359,9 @@
         "minVotes": 4000,
         "maxVotes": 50000
       },
-      "source": "https://www.theyshootpictures.com/21stcentury_films1000-251.htm"
+      "source": "https://www.theyshootpictures.com/21stcentury_films1000-251.htm",
+      "group": "Critics",
+      "about": "They Shoot Pictures, minus the big hits"
     },
     "indian-offbeat": {
       "plugin": "saved",
@@ -128,23 +374,638 @@
         "minRuntime": 60,
         "minRating": 6.5,
         "minVotes": 200
-      }
+      },
+      "group": "India",
+      "about": "Picked from 11 Indian film articles"
     },
     "hackertube-home": {
       "plugin": "hackertube",
       "label": "HackerTube",
-      "mode": "home"
+      "mode": "home",
+      "group": "Video",
+      "about": "Videos Hacker News recommends"
     },
     "hackertube-longs": {
       "plugin": "hackertube",
       "optional": true,
       "label": "HackerTube",
-      "mode": "longs"
+      "mode": "longs",
+      "group": "Video",
+      "about": "Over an hour long"
     },
     "hackertube-lectures": {
       "plugin": "hackertube",
       "label": "HackerTube",
-      "mode": "lectures"
+      "mode": "lectures",
+      "group": "Video",
+      "about": "Lectures, courses, documentaries, podcasts"
+    },
+    "palme-dor": {
+      "plugin": "wikipedia",
+      "label": "Palme d'Or",
+      "group": "Festivals",
+      "about": "Cannes' top prize",
+      "url": "https://en.wikipedia.org/wiki/Palme_d'Or",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.7,
+        "minVotes": 1000
+      }
+    },
+    "un-certain-regard": {
+      "plugin": "wikipedia",
+      "label": "Un Certain Regard",
+      "group": "Festivals",
+      "about": "Cannes' bolder, stranger section",
+      "url": "https://en.wikipedia.org/wiki/Un_Certain_Regard",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.7,
+        "minVotes": 1000
+      }
+    },
+    "camera-dor": {
+      "plugin": "wikipedia",
+      "label": "Caméra d'Or",
+      "group": "Festivals",
+      "about": "Best first film at Cannes",
+      "url": "https://en.wikipedia.org/wiki/Caméra_d'Or",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.7,
+        "minVotes": 1000
+      }
+    },
+    "golden-lion": {
+      "plugin": "wikipedia",
+      "label": "Golden Lion",
+      "group": "Festivals",
+      "about": "Venice's top prize",
+      "url": "https://en.wikipedia.org/wiki/Golden_Lion",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.7,
+        "minVotes": 1000
+      }
+    },
+    "golden-bear": {
+      "plugin": "wikipedia",
+      "label": "Golden Bear",
+      "group": "Festivals",
+      "about": "Berlin's top prize",
+      "url": "https://en.wikipedia.org/wiki/Golden_Bear",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.7,
+        "minVotes": 1000
+      }
+    },
+    "golden-leopard": {
+      "plugin": "wikipedia",
+      "label": "Golden Leopard",
+      "group": "Festivals",
+      "about": "Locarno, home of daring cinema",
+      "url": "https://en.wikipedia.org/wiki/Golden_Leopard",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.6,
+        "minVotes": 400
+      }
+    },
+    "tiger-award": {
+      "plugin": "wikipedia",
+      "label": "Tiger Award",
+      "group": "Festivals",
+      "about": "Rotterdam, for new directors",
+      "url": "https://en.wikipedia.org/wiki/Tiger_Award",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.4,
+        "minVotes": 300
+      }
+    },
+    "midnight-madness": {
+      "plugin": "wikipedia",
+      "label": "Toronto People's Choice",
+      "group": "Festivals",
+      "about": "Audience favourites, Midnight Madness included",
+      "url": "https://en.wikipedia.org/wiki/Toronto_International_Film_Festival_People%27s_Choice_Award",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.7,
+        "minVotes": 1000,
+        "maxVotes": 150000
+      }
+    },
+    "cassavetes": {
+      "plugin": "wikipedia",
+      "label": "John Cassavetes Award",
+      "group": "Festivals",
+      "about": "Films made on tiny budgets",
+      "url": "https://en.wikipedia.org/wiki/Independent_Spirit_John_Cassavetes_Award",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.5,
+        "minVotes": 700
+      }
+    },
+    "bfi-lists": {
+      "plugin": "site",
+      "label": "BFI: 10 great…",
+      "group": "Critics",
+      "about": "New themed lists from the British Film Institute",
+      "url": "https://www.bfi.org.uk/lists",
+      "follow": "^/lists/\\d+-great",
+      "pages": 20,
+      "keep": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.8,
+        "minVotes": 1500,
+        "maxVotes": 400000
+      }
+    },
+    "taste-of-cinema": {
+      "plugin": "site",
+      "label": "Taste of Cinema",
+      "group": "Critics",
+      "about": "Weekly lists for film lovers",
+      "url": "https://www.tasteofcinema.com/",
+      "follow": "^/20\\d\\d/(the-)?\\d+-",
+      "pages": 14,
+      "keep": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.8,
+        "minVotes": 1500,
+        "maxVotes": 400000
+      }
+    },
+    "criterion": {
+      "plugin": "criterion",
+      "label": "Criterion Collection",
+      "group": "Critics",
+      "about": "Important films, carefully restored",
+      "url": "https://www.criterion.com/",
+      "every": 7,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 7.3,
+        "minVotes": 3000,
+        "maxVotes": 200000
+      }
+    },
+    "story-of-film": {
+      "plugin": "wikipedia",
+      "label": "The Story of Film",
+      "group": "Critics",
+      "about": "Mark Cousins' history of cinema",
+      "url": "https://en.wikipedia.org/wiki/The_Story_of_Film:_An_Odyssey",
+      "every": 7,
+      "read": {
+        "all": true
+      },
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 7.2,
+        "minVotes": 2000,
+        "maxVotes": 300000
+      }
+    },
+    "new-waves": {
+      "plugin": "wikipedia",
+      "label": "New waves",
+      "group": "Critics",
+      "about": "Japan, Iran, Czechoslovakia, Romania, Hong Kong",
+      "url": [
+        "https://en.wikipedia.org/wiki/Japanese_New_Wave",
+        "https://en.wikipedia.org/wiki/Iranian_New_Wave",
+        "https://en.wikipedia.org/wiki/Czechoslovak_New_Wave",
+        "https://en.wikipedia.org/wiki/Romanian_New_Wave",
+        "https://en.wikipedia.org/wiki/Hong_Kong_New_Wave"
+      ],
+      "every": 7,
+      "read": {
+        "all": true
+      },
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.9,
+        "minVotes": 700
+      }
+    },
+    "slow-cinema": {
+      "plugin": "wikipedia",
+      "label": "Slow cinema",
+      "group": "Critics",
+      "about": "Quiet, patient, hypnotic films",
+      "url": "https://en.wikipedia.org/wiki/Slow_cinema",
+      "every": 7,
+      "read": {
+        "all": true
+      },
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.9,
+        "minVotes": 700
+      }
+    },
+    "weird-new": {
+      "plugin": "page",
+      "label": "366 Weird Movies: latest",
+      "group": "Cult & strange",
+      "about": "What they reviewed this week",
+      "url": "https://366weirdmovies.com/feed/",
+      "keep": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 5.8,
+        "minVotes": 200
+      }
+    },
+    "midnight-movies": {
+      "plugin": "wikipedia",
+      "label": "Midnight movies",
+      "group": "Cult & strange",
+      "about": "The original late-night cult hits",
+      "url": "https://en.wikipedia.org/wiki/Midnight_movie",
+      "every": 7,
+      "read": {
+        "all": true
+      },
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.0,
+        "minVotes": 1000
+      }
+    },
+    "sitges": {
+      "plugin": "wikipedia",
+      "label": "Sitges winners",
+      "group": "Cult & strange",
+      "about": "Fantasy and horror festival, Spain",
+      "url": "https://en.wikipedia.org/wiki/Sitges_Film_Festival",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.4,
+        "minVotes": 1000
+      }
+    },
+    "folk-horror": {
+      "plugin": "wikipedia",
+      "label": "Folk horror",
+      "group": "Cult & strange",
+      "about": "Old rituals, bad harvests",
+      "url": "https://en.wikipedia.org/wiki/Folk_horror",
+      "every": 7,
+      "read": {
+        "all": true
+      },
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.2,
+        "minVotes": 1000
+      }
+    },
+    "national-award": {
+      "plugin": "wikipedia",
+      "label": "National Award: best film",
+      "group": "India",
+      "about": "Best Feature Film, every year since 1953",
+      "url": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Feature_Film",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.8,
+        "minVotes": 150
+      }
+    },
+    "national-debut": {
+      "plugin": "wikipedia",
+      "label": "National Award: best debut",
+      "group": "India",
+      "about": "First films by Indian directors",
+      "url": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Debut_Film_of_a_Director",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.8,
+        "minVotes": 150
+      }
+    },
+    "kannada": {
+      "plugin": "wikipedia",
+      "label": "National Award: Kannada",
+      "group": "India",
+      "about": "Best Kannada film each year",
+      "url": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Kannada_Feature_Film",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.5,
+        "minVotes": 60
+      }
+    },
+    "malayalam": {
+      "plugin": "wikipedia",
+      "label": "Kerala and National Awards: Malayalam",
+      "group": "India",
+      "about": "Best Malayalam film each year",
+      "url": [
+        "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Malayalam_Feature_Film",
+        "https://en.wikipedia.org/wiki/Kerala_State_Film_Award_for_Best_Film"
+      ],
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.8,
+        "minVotes": 150
+      }
+    },
+    "tamil": {
+      "plugin": "wikipedia",
+      "label": "National Award: Tamil",
+      "group": "India",
+      "about": "Best Tamil film each year",
+      "url": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Tamil_Feature_Film",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.8,
+        "minVotes": 150
+      }
+    },
+    "bengali-marathi": {
+      "plugin": "wikipedia",
+      "label": "National Award: Bengali and Marathi",
+      "group": "India",
+      "about": "Best Bengali and Marathi films each year",
+      "url": [
+        "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Bengali_Feature_Film",
+        "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Marathi_Feature_Film"
+      ],
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.8,
+        "minVotes": 150
+      }
+    },
+    "filmfare-critics": {
+      "plugin": "wikipedia",
+      "label": "Filmfare Critics' Award",
+      "group": "India",
+      "about": "Hindi films critics loved most",
+      "url": "https://en.wikipedia.org/wiki/Filmfare_Critics_Award_for_Best_Film",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.8,
+        "minVotes": 150
+      }
+    },
+    "parallel-cinema": {
+      "plugin": "wikipedia",
+      "label": "Parallel cinema",
+      "group": "India",
+      "about": "Ray, Ghatak, Benegal and after",
+      "url": "https://en.wikipedia.org/wiki/Parallel_cinema",
+      "every": 7,
+      "read": {
+        "all": true
+      },
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.8,
+        "minVotes": 150
+      }
+    },
+    "asian-film-awards": {
+      "plugin": "wikipedia",
+      "label": "Asian film awards",
+      "group": "Asia",
+      "about": "Asian Film, Asia Pacific Screen and Golden Horse nominees",
+      "url": [
+        "https://en.wikipedia.org/wiki/Asian_Film_Award_for_Best_Film",
+        "https://en.wikipedia.org/wiki/Asia_Pacific_Screen_Award_for_Best_Film",
+        "https://en.wikipedia.org/wiki/Golden_Horse_Award_for_Best_Narrative_Feature"
+      ],
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 7.0,
+        "minVotes": 1000
+      }
+    },
+    "oscar-docs": {
+      "plugin": "wikipedia",
+      "label": "Oscar: documentaries",
+      "group": "Documentary",
+      "about": "Feature-length winners",
+      "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Documentary_Feature_Film",
+      "every": 7,
+      "award": true,
+      "read": {
+        "winners": true
+      },
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 40,
+        "minRating": 6.9,
+        "minVotes": 500
+      }
+    },
+    "oscar-short-docs": {
+      "plugin": "wikipedia",
+      "label": "Oscar: short documentaries",
+      "group": "Documentary",
+      "about": "Winners, mostly under 40 minutes",
+      "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Documentary_Short_Film",
+      "every": 7,
+      "award": true,
+      "read": {
+        "winners": true
+      },
+      "filter": {
+        "types": [
+          "movie",
+          "tvMovie",
+          "short",
+          "tvShort",
+          "tvSpecial",
+          "video"
+        ],
+        "minRating": 6.5,
+        "minVotes": 150,
+        "maxRuntime": 50
+      }
+    },
+    "idfa": {
+      "plugin": "wikipedia",
+      "label": "IDFA winners",
+      "group": "Documentary",
+      "about": "Amsterdam, the world's largest documentary festival",
+      "url": "https://en.wikipedia.org/wiki/International_Documentary_Film_Festival_Amsterdam",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 40,
+        "minRating": 6.8,
+        "minVotes": 150
+      }
+    },
+    "hidden-docs": {
+      "plugin": "imdb",
+      "label": "Loved, little-seen documentaries",
+      "group": "Documentary",
+      "about": "Rated 7.8+, few votes, since 1990",
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "genre": "Documentary",
+        "minRating": 7.8,
+        "minVotes": 1500,
+        "maxVotes": 15000,
+        "minRuntime": 50,
+        "minYear": 1990,
+        "perDecade": 50,
+        "notGenre": "Music"
+      }
+    },
+    "annecy": {
+      "plugin": "wikipedia",
+      "label": "Annecy animation",
+      "group": "Animation",
+      "about": "The leading animation festival",
+      "url": "https://en.wikipedia.org/wiki/Annecy_International_Animation_Film_Festival",
+      "every": 7,
+      "award": true,
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 50,
+        "minRating": 6.7,
+        "minVotes": 700
+      }
     }
   }
 }
