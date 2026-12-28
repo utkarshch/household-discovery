@@ -20,7 +20,7 @@ jobs:
       - uses: actions/cache@v4
         with: { path: cache, key: 'imdb-${{ steps.date.outputs.week }}' }
       - run: node --test
-      # Fails if a feed breaks, so the last good version stays online
+      # Fails if nothing can be built, so the last good version stays online
       - run: node build.mjs
         env: { STRICT: '1', YOUTUBE_API_KEY: '${{ secrets.YOUTUBE_API_KEY }}' }
       - uses: actions/upload-pages-artifact@v3

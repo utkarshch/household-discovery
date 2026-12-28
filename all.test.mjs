@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { variants } from './lib.mjs'
 import { choose, passes } from './imdb.mjs'
-import { rank, score } from './rank.mjs'
+import { rank } from './rank.mjs'
 import { classify } from './signals.mjs'
 import { parse as experimenta } from './feeds/experimenta.mjs'
 import { parse as bfi } from './feeds/bfi.mjs'
@@ -22,10 +22,21 @@ test('HackerTube sorts by score, drops bad ids and says who recommended it', () 
   const v = ht('{"vid":"aaaaaaaaaaa","title":"A","score":1}\n{"vid":"bbbbbbbbbbb","title":"B","score":2,"channel":"C","hn":{"recommenders":17}}\n{"vid":"x","title":"C"}')
   assert.deepEqual(v.map(x => x.title), ['B', 'A']); assert.equal(detail({ ...v[0], seconds: 4320 }), '1 h 12 min · 17 people on Hacker News recommended it · C')
 })
+const films = (n, o = {}) => Array.from({ length: n }, (_, i) => ({ id: 't' + i, kind: 'film', rating: 7, votes: i, sources: [{}], ...o }))
+const order = r => r.map(x => x.item.id)
 test('ranking is stable within a day, ignores obscurity, and puts missing posters last', () => {
-  const I = Array.from({ length: 30 }, (_, n) => ({ id: 't' + n, kind: 'film', rating: 7, votes: n, poster: n !== 0, sources: [{}] }))
-  assert.deepEqual(rank(I, 'd1'), rank(I, 'd1')); assert.notDeepEqual(rank(I, 'd1'), rank(I, 'd2')); assert.equal(rank(I, 'd1').at(-1).id, 't0')
-  assert.equal(score({ ...I[1], votes: 5 }, 'd'), score({ ...I[1], votes: 500000 }, 'd'))
+  const I = films(30); I[0].poster = false
+  assert.deepEqual(order(rank(I, '2026-12-28')), order(rank(I, '2026-12-28'))); assert.notDeepEqual(order(rank(I, '2026-12-28')), order(rank(I, '2026-12-29')))
+  assert.equal(order(rank(I, '2026-12-28')).at(-1), 't0')
+  const [a, b] = [5, 500000].map(votes => rank([{ ...I[1], votes }], '2026-12-28')[0].total); assert.equal(a, b)
+})
+test('the dials do what they say', () => {
+  const day = '2026-12-28', only = k => ({ mix: { quality: 0, agreement: 0, fresh: 0, shuffle: 0, [k]: 100 } })
+  const I = films(4); I[1].rating = 8.4; I[2].sources = [{}, {}, {}]; I[3].added = day
+  assert.equal(order(rank(I, day, only('quality')))[0], 't1'); assert.equal(order(rank(I, day, only('agreement')))[0], 't2'); assert.equal(order(rank(I, day, only('fresh')))[0], 't3')
+  assert.deepEqual(order(rank(I, day, { order: 'source' })), ['t0', 't1', 't2', 't3'])
+  const r = rank(I, day)[0]; assert.ok(Math.abs(Object.values(r.points).reduce((x, y) => x + y, 0) - r.total) < 0.11)
+  assert.equal(rank(I, day, { mix: { quality: 0, agreement: 0, fresh: 0, shuffle: 0 } })[0].total, 0)
 })
 test('filters', () => { const f = { types: ['short'], genre: 'Documentary', maxRuntime: 40 }; assert.ok(passes({ type: 'short', genres: ['Documentary'], runtime: 20, rating: 8, votes: 5 }, f)); assert.ok(!passes({ type: 'short', genres: ['Documentary'], runtime: 0, rating: 8, votes: 5 }, f)) })
 test('Stremio signals', () => {
@@ -48,4 +59,17 @@ test('Hacker News rows show length and points, and longs are over an hour', asyn
     assert.equal(rest.length, 0); assert.match(v.reason, /^1 h 5 min · 200 points on Hacker News · Dec 2025$/)
   } finally { delete process.env.YOUTUBE_API_KEY }
   await assert.rejects(hn({ minPoints: 50, minSeconds: 3600 }), /YOUTUBE_API_KEY/)
+})
+
+import { parse as page, fromLines, allowed } from './feeds/page.mjs'
+test('pasted lists accept the usual ways of writing a film', () => assert.deepEqual(
+  fromLines(['1. Stalker (1979)', '“Udaan”, 2010', '- Dogtooth (Yorgos Lanthimos, 2009) is great', 'https://www.imdb.com/title/tt0118694/', 'Bin-jip [3-Iron] (2004)', 'Stalker (1979)', 'Read more in 2019 issue', '']).map(f => f.imdb || `${f.title}|${f.year}`),
+  ['Stalker|1979', 'Udaan|2010', 'Dogtooth|2009', 'tt0118694', 'Bin-jip (3-Iron)|2004']))
+test('web pages prefer IMDb links when they cover the list', () => {
+  assert.deepEqual(page('<a href="https://www.imdb.com/title/tt0118694/">x</a><a href="https://www.imdb.com/title/tt0079944/">y</a><h2>One Film (2001)</h2>').map(x => x.imdb), ['tt0118694', 'tt0079944'])
+  assert.equal(page('<h2>1. One Film (2001)</h2><h2>2. Two Film (2002)</h2>').length, 2)
+})
+test('robots rules are followed', () => {
+  const r = 'User-agent: BadBot\nDisallow: /\n\nUser-agent: *\nDisallow: /private\nAllow: /private/ok\nDisallow: /*.pdf'
+  assert.ok(allowed(r, '/lists')); assert.ok(!allowed(r, '/private/x')); assert.ok(allowed(r, '/private/ok')); assert.ok(!allowed(r, '/a/b.pdf')); assert.ok(allowed('', '/x')); assert.ok(!allowed('User-agent: *\nDisallow: /', '/x'))
 })

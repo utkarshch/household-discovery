@@ -1,8 +1,0 @@
-[
-  {"id": "cult", "type": "movie", "name": "Cult classics", "feeds": ["cult-500"], "except": ["weird-366"], "limit": 100},
-  {"id": "out-of-the-box", "type": "movie", "name": "Out of the box", "feeds": ["weird-366"], "limit": 100},
-  {"id": "underrated", "type": "movie", "name": "Underrated", "feeds": ["critics-21c"], "except": ["weird-366", "cult-500"], "limit": 100},
-  {"id": "indian", "type": "movie", "name": "Indian cult and offbeat", "feeds": ["indian-offbeat"], "limit": 100},
-  {"id": "ht-home", "type": "channel", "name": "HackerTube", "feeds": ["hackertube-home"], "pages": true},
-  {"id": "ht-longs", "type": "channel", "name": "HackerTube Longs", "feeds": ["hackertube-longs"], "pages": true, "fallback": {"name": "HackerTube: lectures and documentaries", "feeds": ["hackertube-lectures"]}}
-]

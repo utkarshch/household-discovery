@@ -1,27 +1,36 @@
-import { readFile, writeFile, mkdir, rm } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { variants } from './lib.mjs'
 import { lookup, choose, passes } from './imdb.mjs'
 import { rank } from './rank.mjs'
 import { check } from './stremio.mjs'
 import { length } from './youtube.mjs'
 const json = async p => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'))
-const [feeds, rows, hidden] = await Promise.all(['config/feeds.json', 'config/rows.json', 'config/hidden.json'].map(json))
+const text = await readFile(new URL('config/setup.json', import.meta.url))
+const { rows, sources: feeds } = JSON.parse(text)
+// Git's own fingerprint of the settings file, so the portal can tell when its changes are live
+const setup = createHash('sha1').update(`blob ${text.length}\0`).update(text).digest('hex')
+const [owner, repo] = (process.env.GITHUB_REPOSITORY || '').split('/')
+const SITE = (process.env.SITE_URL || (repo && `https://${owner}.github.io/${repo}`))?.replace(/\/?$/, '/')
+// What the live site remembers about a source: its last good copy, and when each title first appeared
+const memory = async id => { try { const r = await fetch(`${SITE}portal/memory/${id}.json`, { signal: AbortSignal.timeout(15000) }); return r.ok ? await r.json() : null } catch { return null } }
 const day = process.env.DAY || new Date().toISOString().slice(0, 10)
 const report = { day, feeds: {}, rows: {} }
 
 // 1. Source: every feed returns plain listings. One broken feed must not stop the rest.
-const raw = {}
+const raw = {}, past = {}
 await Promise.all(Object.entries(feeds).map(async ([id, f]) => {
   if (f.plugin === 'imdb') { raw[id] = []; return }
-  const saved = `data/snapshots/${id}.json`
+  if (['page', 'experimenta', 'bfi'].includes(f.plugin) && SITE) past[id] = await memory(id).then(m => m?.url === f.url ? m : null)
   try {
     raw[id] = await (await import(`./feeds/${f.plugin}.mjs`)).default(f, id)
-    if (!raw[id].length) throw new Error('the page had no recognisable titles')
-    if (process.env.SAVE_SNAPSHOTS && f.url) { await mkdir(new URL('data/snapshots/', import.meta.url), { recursive: true }); await writeFile(new URL(saved, import.meta.url), JSON.stringify(raw[id], null, 1)) }
+    if (!raw[id].length) throw new Error('No film titles found')
+    // A page that suddenly loses most of its titles has probably changed or been cut short
+    const before = past[id]?.items.length || 0
+    if (before >= 10 && raw[id].length < before / 3) throw new Error(`Only ${raw[id].length} titles found, down from ${before}`)
   } catch (e) {
-    // Curated lists rarely change, so a saved copy is better than an empty row
-    raw[id] = await json(saved).catch(() => [])
-    report.feeds[id] = { error: e.message + (raw[id].length ? ' (used the saved copy)' : '') }
+    raw[id] = past[id]?.items || await json(`data/snapshots/${id}.json`).catch(() => [])
+    report.feeds[id] = { error: e.message, usedCopy: raw[id].length > 0 }
   }
 }))
 // 2. Match: names become IMDb ids
@@ -29,11 +38,11 @@ const all = Object.values(raw).flat(), dbFeeds = Object.entries(feeds).filter(([
 const db = await lookup({ names: all.filter(i => i.kind === 'film' && !i.imdb).map(i => i.title), ids: new Set(all.map(i => i.imdb).filter(Boolean)), filters: dbFeeds.map(([, f]) => f.filter) })
 dbFeeds.forEach(([id, f], n) => {
   const per = {}, cap = f.filter.perDecade ?? Infinity
-  raw[id] = db.hits[n].sort((a, b) => b.rating - a.rating).filter(t => { const d = Math.floor(t.year / 10); return (per[d] = (per[d] || 0) + 1) <= cap }).map(t => ({ ...t, kind: 'film' }))
+  raw[id] = db.hits[n].sort((a, b) => b.rating - a.rating).filter(t => { const d = Math.floor(t.year / 10); return (per[d] = (per[d] || 0) + 1) <= cap }).slice(0, 300).map(t => ({ ...t, kind: 'film' }))
 })
 const pool = new Map(), byFeed = {}
 for (const [feed, items] of Object.entries(raw)) {
-  const missed = []; let filtered = 0; byFeed[feed] = new Set()
+  const missed = [], first = past[feed]?.first; let filtered = 0; byFeed[feed] = new Set()
   for (const it of items) {
     let hit = it
     if (it.kind === 'film') {
@@ -43,13 +52,17 @@ for (const [feed, items] of Object.entries(raw)) {
       if (feeds[feed].filter && !passes(hit, feeds[feed].filter)) { filtered++; continue }
     }
     const id = it.kind === 'film' ? hit.imdb : `ytv-${it.yt}`
-    if (hidden.hide.includes(id) || byFeed[feed].has(id)) continue
+    if (byFeed[feed].has(id)) continue
     byFeed[feed].add(id)
     const known = pool.get(id) || { ...hit, id, kind: it.kind, description: it.description, sources: [] }
+    // Titles that turn up after a source was added count as new; its first batch does not
+    const added = first ? first[id] || day : null
+    if (added && added !== 'start') known.added = [known.added, added].filter(Boolean).sort().at(-1)
     known.sources.push({ feed, picks: it.picks, label: feeds[feed].label, reason: it.reason })
     pool.set(id, known)
   }
   report.feeds[feed] = { ...report.feeds[feed], found: items.length, usable: byFeed[feed].size, filtered, unmatched: missed }
+  if (feed in past) past[feed] = { url: feeds[feed].url, items, first: Object.fromEntries([...byFeed[feed]].map(id => [id, first ? first[id] || day : 'start'])) }
 }
 // Films without a Stremio page are dead ends, so leave them out and say so in the report
 const seen = await check([...pool.values()].filter(i => i.kind === 'film').map(i => i.id))
@@ -68,13 +81,18 @@ const preview = i => i.kind === 'film'
   : { id: i.id, type: 'channel', name: i.title, poster: `https://i.ytimg.com/vi/${i.yt}/hqdefault.jpg`, posterShape: 'landscape', ...(i.seconds && { runtime: length(i.seconds) }), description: [why(i), i.description].filter(Boolean).join('\n\n') }
 const catalogs = [], videos = new Map()
 for (const row of rows) {
+  if (row.off) { report.rows[row.id] = { name: row.name, items: 0, off: true }; continue }
   const collect = fs => [...new Set(fs.flatMap(f => [...(byFeed[f] || [])]))].map(id => pool.get(id))
-  const skip = new Set((row.except || []).flatMap(f => [...byFeed[f]]))
+  const skip = new Set((row.except || []).flatMap(f => [...(byFeed[f] || [])]))
   let name = row.name, items = collect(row.feeds).filter(i => !skip.has(i.id))
-  if (!items.length && row.fallback) { name = row.fallback.name; items = collect(row.fallback.feeds) }
-  report.rows[row.id] = { name, items: items.length }
+  const standIn = !items.length && !!row.fallback
+  if (standIn) { name = row.fallback.name; items = collect(row.fallback.feeds) }
+  report.rows[row.id] = { name, items: items.length, standIn }
   if (!items.length) continue
-  const top = rank(items, day + row.id, row.limit)
+  const top = rank(items, day, row).map(x => x.item)
+  // The portal gets every candidate with its raw scores, so its dials can preview a change before publishing
+  const place = new Map(items.map((i, n) => [i.id, n]))
+  await put(`portal/ranking/${row.id}.json`, rank(items, day, { ...row, limit: 400 }).map(({ item: i, raw }) => ({ title: i.title, year: i.year, img: i.kind === 'film' ? `https://images.metahub.space/poster/small/${i.id}/img` : `https://i.ytimg.com/vi/${i.yt}/mqdefault.jpg`, noPoster: i.poster === false, why: why(i), added: i.added, place: place.get(i.id), raw })))
   top.filter(i => i.kind === 'video').forEach(i => videos.set(i.id, i))
   // Stremio asks for the next page as skip=100, skip=200 and so on
   catalogs.push({ type: row.type, id: row.id, name, ...(row.pages && { extra: [{ name: 'skip' }] }) })
@@ -87,13 +105,17 @@ for (const v of videos.values()) {
   const stream = { streams: [{ ytId: v.yt, name: 'YouTube', description: [v.title, why(v)].join('\n') }, { externalUrl: `https://www.youtube.com/watch?v=${v.yt}`, name: 'Open in YouTube', description: 'Use this if the built-in player fails' }] }
   await put(`meta/channel/${v.id}.json`, meta); await put(`stream/channel/${v.id}.json`, stream)
 }
-await put('manifest.json', { id: 'community.household.discovery', version: `0.1.${day.replaceAll('-', '')}`, name: 'Household Discovery', description: 'Our own rows of opinionated films, shorts and videos. Video picks: HackerTube, hackertube.org (ODC-By 1.0).', resources: ['catalog', { name: 'meta', types: ['channel'], idPrefixes: ['ytv-'] }, { name: 'stream', types: ['channel'], idPrefixes: ['ytv-'] }], types: ['movie', 'channel'], catalogs })
+await put('manifest.json', { id: 'community.household.discovery', version: `0.2.${day.replaceAll('-', '')}`, name: 'Household Discovery', description: 'Our own rows of opinionated films, shorts and videos. Video picks: HackerTube, hackertube.org (ODC-By 1.0).', resources: ['catalog', { name: 'meta', types: ['channel'], idPrefixes: ['ytv-'] }, { name: 'stream', types: ['channel'], idPrefixes: ['ytv-'] }], types: ['movie', 'channel'], catalogs })
 await put('_headers', '/*\n  Access-Control-Allow-Origin: *\n')
 await put('.nojekyll', '')
+await cp(new URL('./portal/', import.meta.url), new URL('portal/', out), { recursive: true })
+await cp(new URL('./rank.mjs', import.meta.url), new URL('portal/rank.mjs', out)); await cp(new URL('./lib.mjs', import.meta.url), new URL('portal/lib.mjs', out))
+for (const [id, m] of Object.entries(past)) if (m?.items?.length) await put(`portal/memory/${id}.json`, m)
+await put('portal/status.json', { setup, builtAt: new Date().toISOString(), hasYouTubeKey: !!process.env.YOUTUBE_API_KEY, ...report })
 await mkdir(new URL('./cache/', import.meta.url), { recursive: true })
 await writeFile(new URL('./cache/report.json', import.meta.url), JSON.stringify(report, null, 1))
 for (const [k, v] of Object.entries(report.feeds)) console.log(`feed ${k}: ${v.usable}/${v.found} usable${v.error ? ' ERROR ' + v.error : ''}`)
 for (const [k, v] of Object.entries(report.rows)) console.log(`row  ${k}: ${v.items} available as "${v.name}"`)
 console.log(`${report.noStremioPage.length} films left out: no Stremio page. Details in cache/report.json`)
-const broken = Object.entries(report.feeds).filter(([k, v]) => !feeds[k].optional && !v.usable).map(([k]) => k)
-if (process.env.STRICT && broken.length) { console.error(`Not publishing, these feeds are empty: ${broken.join(', ')}`); process.exitCode = 1 }
+// A broken source shows up in the portal but must not block the others. Losing every row should.
+if (process.env.STRICT && !catalogs.length) { console.error('Not publishing: every row is empty'); process.exitCode = 1 }

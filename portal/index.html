@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src https: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Household Discovery portal</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Household Discovery</h1>
+  <nav aria-label="Sections"><button data-tab="rows" aria-current="page">Rows</button><button data-tab="sources">Sources</button></nav>
+  <button id="key" class="quiet"></button>
+</header>
+<main id="main" aria-live="off"><p class="note">Loading…</p></main>
+<div id="bar" role="status" hidden></div>
+<dialog id="dialog"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

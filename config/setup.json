@@ -1,0 +1,144 @@
+{
+  "rows": [
+    {
+      "id": "cult",
+      "type": "movie",
+      "name": "Cult classics",
+      "feeds": [
+        "cult-500"
+      ],
+      "except": [
+        "weird-366"
+      ],
+      "limit": 100
+    },
+    {
+      "id": "out-of-the-box",
+      "type": "movie",
+      "name": "Out of the box",
+      "feeds": [
+        "weird-366"
+      ],
+      "limit": 100
+    },
+    {
+      "id": "underrated",
+      "type": "movie",
+      "name": "Underrated",
+      "feeds": [
+        "critics-21c"
+      ],
+      "except": [
+        "weird-366",
+        "cult-500"
+      ],
+      "limit": 100
+    },
+    {
+      "id": "indian",
+      "type": "movie",
+      "name": "Indian cult and offbeat",
+      "feeds": [
+        "indian-offbeat"
+      ],
+      "limit": 100
+    },
+    {
+      "id": "ht-home",
+      "type": "channel",
+      "name": "HackerTube",
+      "feeds": [
+        "hackertube-home"
+      ],
+      "pages": true
+    },
+    {
+      "id": "ht-longs",
+      "type": "channel",
+      "name": "HackerTube Longs",
+      "feeds": [
+        "hackertube-longs"
+      ],
+      "pages": true,
+      "fallback": {
+        "name": "HackerTube: lectures and documentaries",
+        "feeds": [
+          "hackertube-lectures"
+        ]
+      }
+    }
+  ],
+  "sources": {
+    "cult-500": {
+      "plugin": "saved",
+      "label": "500 Essential Cult Movies",
+      "source": "https://www.icheckmovies.com/lists/500+essential+cult+movies/",
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.8,
+        "minVotes": 4000,
+        "maxVotes": 1000000
+      }
+    },
+    "weird-366": {
+      "plugin": "saved",
+      "label": "366 Weird Movies",
+      "source": "https://366weirdmovies.com/the-weird-movie-list/",
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.9,
+        "minVotes": 5000,
+        "maxVotes": 1000000
+      }
+    },
+    "critics-21c": {
+      "plugin": "page",
+      "label": "Critics' poll of 21st-century films",
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 7.0,
+        "minVotes": 4000,
+        "maxVotes": 50000
+      },
+      "url": "https://www.theyshootpictures.com/21stcentury_films1000-251.htm"
+    },
+    "indian-offbeat": {
+      "plugin": "saved",
+      "label": "Indian cult and offbeat",
+      "source": "Eleven Indian film articles, named on each pick",
+      "filter": {
+        "types": [
+          "movie"
+        ],
+        "minRuntime": 60,
+        "minRating": 6.5,
+        "minVotes": 200
+      }
+    },
+    "hackertube-home": {
+      "plugin": "hackertube",
+      "label": "HackerTube",
+      "mode": "home"
+    },
+    "hackertube-longs": {
+      "plugin": "hackertube",
+      "optional": true,
+      "label": "HackerTube",
+      "mode": "longs"
+    },
+    "hackertube-lectures": {
+      "plugin": "hackertube",
+      "label": "HackerTube",
+      "mode": "lectures"
+    }
+  }
+}
